@@ -715,7 +715,7 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
         <div class="brslots" id="brSlots"></div>
         <ol class="brorder" id="brOrder"></ol>
       </div>
-      <div class="rules">One bracket per team. Pick the winner of every playoff game; matchups, seeds and results come straight from Sleeper. Under each game, guess the combined points both teams will score in it, whoever ends up playing. You have to pick every game and guess every score to save. Scoring: 10 points for each wild card game you get right, 20 for each semifinal, 40 for the champion (100 max). <b>The final standings decide next year's draft order:</b> once the championship is final, teams choose their draft slot one at a time in bracket order, so first place gets first choice. Ties break in this order: (1) closest guess to the championship game's combined score, (2) smallest total miss across all your score guesses, (3) whoever saved their bracket first (your last save counts, so editing late costs you this one). Teams without a bracket choose after everyone who entered, worst regular-season record first. You can change your bracket until kickoff of the first playoff game, then everything locks. Nobody sees anyone else's picks until then.</div>
+      <div class="rules">One bracket per team. Pick the winner of every playoff game; matchups, seeds and results come straight from Sleeper. Under each game, guess the combined points both teams will score in it, whoever ends up playing. You have to pick every game and guess every score to save. Scoring: each correct pick is worth its round's points plus the winning team's seed. Wild card games are 10 + seed, semifinals 20 + seed, the champion 40 + seed, so calling the 5 seed over the 4 seed is worth 15, not 14. The number next to each team shows what that pick is worth. <b>The final standings decide next year's draft order:</b> once the championship is final, teams choose their draft slot one at a time in bracket order, so first place gets first choice. Ties break in this order: (1) closest guess to the championship game's combined score, (2) smallest total miss across all your score guesses, (3) whoever saved their bracket first (your last save counts, so editing late costs you this one). Teams without a bracket choose after everyone who entered, worst regular-season record first. You can change your bracket until kickoff of the first playoff game, then everything locks. Nobody sees anyone else's picks until then.</div>
     </div>
 
     <!-- MARKETS -->
@@ -873,7 +873,10 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
       <span class="small" style="width:100%">Bracket challenge: open picks once Sleeper shows the final playoff seeds (after MNF of week 14). Picks lock at the time below, in your phone's time zone.</span>
       <select id="cBrOpen" aria-label="Bracket picks" style="background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:7px"><option value="1">Picks open</option><option value="0">Picks closed</option></select>
       <input id="cBrLock" type="datetime-local" aria-label="Bracket lock time" style="background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:7px">
-      <button class="go alt" type="submit" style="font-size:16px;padding:8px 14px">Save bracket</button>
+      <button class="go alt" type="submit" style="font-size:16px;padding:8px 14px">Save open &amp; lock</button>
+      <span class="small" style="width:100%" id="cBrSeedNote"></span>
+      <div id="cBrSeeds" class="brseeds" style="width:100%"></div>
+      <button class="go alt" type="button" id="cBrSeedsGo" style="font-size:16px;padding:8px 14px">Save seeds</button>
       <span class="small" style="width:100%" id="cBrDraftNote"></span>
       <button class="go alt" type="button" id="cBrFinal" style="font-size:16px;padding:8px 14px">Lock in draft order</button>
       <input id="cBrSlot" type="number" min="1" max="12" placeholder="Slot" aria-label="Slot for the team on the clock" style="width:90px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:7px;font-family:var(--mono)">
@@ -1944,7 +1947,7 @@ $("go-plinko").addEventListener("click", async () => {
 // Matchups, seeds and results come from Sleeper's public API in the browser. Supabase only stores picks.
 const SLEEPER_LEAGUE = "1382850231774756864";
 const SLEEPER = "https://api.sleeper.app/v1";
-let brSl = null, brSlAt = 0, brSrv = null, brMine = null, brPicks = {}, brGuess = {}, brDirty = false, brView = null, brLoading = false;
+let brSl = null, brSlAt = 0, brSrv = null, brSeedsSrv = null, brMine = null, brPicks = {}, brGuess = {}, brDirty = false, brView = null, brLoading = false;
 async function slGet(path){
   const r = await fetch(SLEEPER + path);
   if(!r.ok) throw new Error("Sleeper " + r.status);
@@ -1983,6 +1986,11 @@ async function brLoadSleeper(force){
   brSlAt = Date.now();
 }
 const brPts = r => 10 * 2 ** (r - 1);
+// seeds the commish confirmed against Sleeper; before that, our own wins-then-points-for guess
+const brSeed = id => Number(brSeedsSrv?.[id]) || brSl?.seeds[id] || 0;
+const brSeedsSet = () => !!(brSeedsSrv && Object.keys(brSeedsSrv).length);
+// a correct pick is worth the round's points plus the winner's seed (upset bonus)
+const brWorth = (r, id) => brPts(r) + brSeed(id);
 const brName = id => brSl?.names[id] || teams.find(t => t.id === id)?.name || "Team " + id;
 const brRoundName = r => r === brSl.maxR ? "Championship" : r === brSl.maxR - 1 ? "Semifinals" : r === 1 && brSl.maxR === 3 ? "Wild card" : "Round " + r;
 // who sits in a slot of a match, as this bracket's picks see it
@@ -2006,8 +2014,8 @@ function brScore(picks){
   const out = brOut(); let score = 0, max = 0;
   brSl.matches.forEach(m => {
     const p = picks?.[m.m]; if(p == null) return;
-    if(m.w != null){ if(p === m.w){ score += brPts(m.r); max += brPts(m.r); } }
-    else if(!out.has(p)) max += brPts(m.r);
+    if(m.w != null){ if(p === m.w){ score += brWorth(m.r, m.w); max += brWorth(m.r, m.w); } }
+    else if(!out.has(p)) max += brWorth(m.r, p);
   });
   return {score, max};
 }
@@ -2052,7 +2060,8 @@ async function loadBracket(force){
   if(brLoading) return; brLoading = true;
   try {
     await brLoadSleeper(force);
-    brSrv = await rpc("br_state", {}).catch(e => { if(/br_state/.test(e.message)) return null; throw e; });
+    [brSrv, brSeedsSrv] = await Promise.all([rpc("br_state", {}).catch(e => { if(/br_state/.test(e.message)) return null; throw e; }),
+      rpc("br_seeds", {}).catch(() => null)]);
     if(auth && brSrv && !brDirty){
       try { brMine = await rpc("br_mine", creds()); brPicks = brSanitize(brMine.picks || {}); brGuess = {...(brMine.guesses || {})}; }
       catch(e){ onAuthError(e); }
@@ -2096,7 +2105,7 @@ function renderBracket(){
   const cols = [];
   for(let r = 1; r <= brSl.maxR; r++){
     const ms = brSl.matches.filter(m => m.r === r), wk = brSl.weeksFor(r);
-    cols.push(`<div class="brcol"><h4>${brRoundName(r)}<small>Wk ${wk.join("–")} · ${brPts(r)} pts</small></h4><div class="brms">${ms.map(m => {
+    cols.push(`<div class="brcol"><h4>${brRoundName(r)}<small>Wk ${wk.join("–")} · ${brPts(r)} pts + seed</small></h4><div class="brms">${ms.map(m => {
       const rows = [1, 2].map(side => {
         const id = brSlot(m, side, picks), actual = m[`t${side}`];
         if(id == null) return `<button class="brt tbd" disabled><span class="sd"></span><span class="nm">${m[`t${side}_from`] ? "Winner of game " + m[`t${side}_from`].w : "TBD"}</span></button>`;
@@ -2107,7 +2116,7 @@ function renderBracket(){
         if(done && m.w === id) cls += " won";
         // show the score only when this team is really in this game
         const p = actual === id ? brMatchPts(m, id) : null;
-        return `<button class="${cls}" data-m="${m.m}" data-t="${id}" ${edit ? "" : "disabled"}><span class="sd">${brSl.seeds[id] || ""}</span><span class="nm">${esc(brName(id))}</span>${p != null ? `<span class="pt">${p.toFixed(1)}</span>` : ""}<span class="mk">${mk}</span></button>`;
+        return `<button class="${cls}" data-m="${m.m}" data-t="${id}" ${edit ? "" : "disabled"}><span class="sd">${brSeed(id) || ""}</span><span class="nm">${esc(brName(id))}</span>${p != null ? `<span class="pt">${p.toFixed(1)}</span>` : m.w == null ? `<span class="pt" title="Points if this pick is right">+${brWorth(r, id)}</span>` : ""}<span class="mk">${mk}</span></button>`;
       }).join("");
       const note = m.w != null && picks[m.m] != null && picks[m.m] !== m.w ? `<div class="bye">Won by ${esc(brName(m.w))}</div>` : "";
       const a = brActual(m), lab = r === brSl.maxR ? "Title game total" : "Total pts";
@@ -2251,7 +2260,17 @@ async function loadAdmin(){
 }
 async function loadBrAdmin(){
   let s; try { s = await rpc("br_state", {}); } catch(e){ $("cBr").hidden = true; return; }
-  brSrv = s; const hasOrder = Array.isArray(s.order), ord = s.order || [], clock = ord.find(o => o.slot == null);
+  brSrv = s;
+  try { if(!brSl) await brLoadSleeper(true); brSeedsSrv = await rpc("br_seeds", {}); } catch(e){ brSeedsSrv = null; }
+  const seedTeams = brReady() ? [...new Set(brSl.matches.flatMap(m => [m.t1_from ? null : m.t1, m.t2_from ? null : m.t2]).filter(x => x != null))].sort((a, b) => brSeed(a) - brSeed(b)) : [];
+  const seedsOk = brSeedsSet();
+  $("cBrSeeds").hidden = $("cBrSeedsGo").hidden = !seedTeams.length || brSeedsSrv == null;
+  $("cBrSeedNote").innerHTML = brSeedsSrv == null ? "Run migrate_bracket_seeds.sql to turn on the upset bonus."
+    : !seedTeams.length ? "Seeds: Sleeper hasn't set the playoff bracket yet."
+    : seedsOk ? "Seeds saved. Scoring uses these (round points + the winner's seed)."
+    : "<b>Before opening picks:</b> check these seeds match Sleeper's playoff bracket, fix any that don't, then press Save seeds. Scoring adds the winner's seed, so they have to be right.";
+  $("cBrSeeds").innerHTML = seedTeams.map(id => `<div><span>${esc(brName(id))}</span><input class="num" data-seed="${id}" type="number" min="1" max="20" value="${brSeed(id)}" aria-label="Seed for ${esc(brName(id))}" style="width:60px;margin-left:auto;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:4px 6px"></div>`).join("");
+  const hasOrder = Array.isArray(s.order), ord = s.order || [], clock = ord.find(o => o.slot == null);
   $("cBrFinal").hidden = !hasOrder || ord.length > 0; $("cBrClear").hidden = !ord.length;
   $("cBrSlot").hidden = $("cBrFor").hidden = !clock;
   $("cBrDraftNote").textContent = !hasOrder ? "Run migrate_bracket_slots.sql to turn on draft slot selection."
@@ -2264,8 +2283,14 @@ async function loadBrAdmin(){
 $("cBr").addEventListener("submit", async e => {
   e.preventDefault();
   const d = new Date($("cBrLock").value); if(isNaN(d)) return toast("Pick a lock time.");
+  if($("cBrOpen").value === "1" && !brSeedsSet()) return toast(brSeedsSrv == null ? "Run migrate_bracket_seeds.sql first so the upset bonus has seeds." : "Save the seeds first. Scoring adds the winner's seed.");
   try { await rpc("admin_br_set", {p_pin: adminPin, p_open: $("cBrOpen").value === "1", p_lock: d.toISOString()}); toast("Bracket settings saved."); brSrv = null; loadBracket(true); }
   catch(err){ toast(err.message); }
+});
+$("cBrSeedsGo").addEventListener("click", async () => {
+  const seeds = {}; document.querySelectorAll("#cBrSeeds input[data-seed]").forEach(i => { seeds[i.dataset.seed] = parseInt(i.value); });
+  try { await rpc("admin_br_set_seeds", {p_pin: adminPin, p_seeds: seeds}); toast("Seeds saved."); } catch(err){ toast(err.message); }
+  await loadBrAdmin(); loadBracket(true);
 });
 $("cBrFinal").addEventListener("click", async () => {
   try {
