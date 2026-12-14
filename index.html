@@ -58,9 +58,9 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;letter-spacing:.02e
 .closed-banner{background:#2a1418;border:1px solid #5a2129;color:#ffb3b8;padding:10px 12px;border-radius:6px;font-size:14px}
 
 /* tabs */
-.sections{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
-.sections button{background:none;border:0;border-radius:5px;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;color:var(--muted);text-align:left}
-.sections button b{font-family:var(--display);font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:.03em;line-height:1}
+.sections{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.sections button{background:none;border:0;border-radius:5px;padding:10px 8px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;color:var(--muted);text-align:left}
+.sections button b{font-family:var(--display);font-size:17px;font-weight:900;text-transform:uppercase;letter-spacing:0;line-height:1}
 .sections button small{font-size:12px}
 @media (max-width:560px){.sections{gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}.sections button{padding:9px 8px}.sections button b{font-size:16px}.sections button small{font-size:10.5px;line-height:1.2}}
 .sections button b,.sections button small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -409,6 +409,68 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
 .spinodds .row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)}
 #spinBig{text-align:left;font-size:13px;color:var(--muted)}
 #spinBig b{color:var(--amber)}
+/* bracket challenge */
+.brstatus{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:14px}
+.brstatus b{color:var(--amber)}
+.brstatus .pill{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.brstatus .pill.live{border-color:var(--turf);color:var(--win)}
+.brstatus .pill.lock{border-color:var(--loss);color:var(--loss)}
+.brviewing{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--amber)}
+.brscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px 6px}
+.brgrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:14px;min-width:min-content}
+.brcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.brms{flex:1;display:flex;flex-direction:column;gap:12px;justify-content:space-around}
+.brcol h4{margin:0;font-family:var(--display);text-transform:uppercase;font-size:15px;letter-spacing:.05em;color:var(--muted);font-weight:800}
+.brcol h4 small{display:block;font-family:var(--body);text-transform:none;letter-spacing:0;font-weight:500;font-size:12px;margin-top:2px}
+.brm{background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.brm .bye{font-size:11px;color:var(--muted);padding:3px 10px;border-top:1px solid var(--line)}
+.brt{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:9px 10px;text-align:left;font-size:14px;min-height:42px}
+.brt + .brt{border-top:1px solid var(--line)}
+.brt .sd{font-family:var(--mono);font-size:11px;color:var(--muted);width:18px;flex:none}
+.brt .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brt .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.brt .mk{font-size:13px;width:16px;text-align:center;flex:none}
+.brt.tbd .nm{color:var(--muted);font-style:italic}
+.brt:disabled{cursor:default}
+.brt.pick{background:rgba(255,178,46,.12);box-shadow:inset 3px 0 0 var(--amber)}
+.brt.pick .nm{color:var(--fg);font-weight:700}
+.brt.right{background:rgba(79,220,142,.13);box-shadow:inset 3px 0 0 var(--win)}
+.brt.right .mk{color:var(--win)}
+.brt.wrong{background:rgba(242,92,100,.1);box-shadow:inset 3px 0 0 var(--loss)}
+.brt.wrong .nm,.brt.dead .nm{text-decoration:line-through;color:var(--muted)}
+.brt.wrong .mk{color:var(--loss)}
+.brt.won .pt{color:var(--fg);font-weight:700}
+.brt:not(:disabled):hover{background:var(--surface-2)}
+.brchamp{background:linear-gradient(135deg,#3b2c0c,#1b1608);border:2px solid #9c7a2c;border-radius:8px;padding:14px;text-align:center}
+.brchamp .label{color:#c9a85a}
+.brchamp b{display:block;font-family:var(--display);text-transform:uppercase;font-size:24px;color:var(--amber);margin-top:4px;overflow-wrap:anywhere}
+.brchamp b.dead{text-decoration:line-through;color:var(--muted)}
+.brg{display:flex;align-items:center;gap:6px;justify-content:space-between;border-top:1px dashed var(--line);padding:5px 10px;font-size:12px;color:var(--muted)}
+.brg input{width:72px;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;color:var(--fg);padding:5px 6px;font-family:var(--mono);font-size:13px}
+.brg input:placeholder-shown{border-color:var(--amber)}
+.brg b{color:var(--fg);font-family:var(--mono);font-weight:500}
+.brslots{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.brslot{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;text-align:left;min-width:0}
+.brslot b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brslot small{font-size:11px;color:var(--muted)}
+.brslot.taken{opacity:.75}
+.brslot:not(:disabled){border-color:var(--turf)}
+.brslot:not(:disabled):hover{background:var(--surface-2)}
+.brslot.arm{border-color:var(--amber);background:rgba(255,178,46,.12)}
+.brslot.arm b{color:var(--amber)}
+.brorder{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px;font-size:14px}
+.brorder li.clock{color:var(--amber)}
+.brorder li.me{font-weight:700}
+.brsave{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.brsave label{display:flex;flex-direction:column;gap:4px}
+.brsave input{width:130px;background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--fg);padding:9px 10px;font-family:var(--mono)}
+#brBoard tr[data-view]{cursor:pointer}
+#brBoard tr[data-view]:hover td{background:var(--surface-2)}
+#brBoard tr.me td{color:var(--amber)}
+.brseeds{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.brseeds div{display:flex;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:14px}
+.brseeds .sd{font-family:var(--mono);color:var(--amber);width:22px}
+.brseeds .rec{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--surface-2);border:1px solid var(--line);padding:10px 14px;border-radius:6px;font-size:14px;max-width:min(92vw,460px);z-index:20}
 @media (prefers-reduced-motion:reduce){.card{animation:none}.track .mark{transition:none}}
 </style>
@@ -457,6 +519,7 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
       <button data-sec="markets" aria-pressed="false"><b>Markets</b></button>
       <button data-sec="business" aria-pressed="false"><b>Business</b><small>Clicker &amp; empires</small></button>
       <button data-sec="stats" aria-pressed="false"><b>Stats</b><small>Leaderboard &amp; recap</small></button>
+      <button data-sec="bracket" aria-pressed="false"><b>Bracket</b><small>Playoff challenge</small></button>
     </nav>
     <nav class="games" role="tablist" id="tabs" aria-label="Casino games">
       <button role="tab" class="gtile" data-g="roulette" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v5.8M12 15.2V21M3 12h5.8M15.2 12H21M5.6 5.6l4.1 4.1M14.3 14.3l4.1 4.1M18.4 5.6l-4.1 4.1M9.7 14.3l-4.1 4.1"/></svg><b>Roulette</b><small>Single zero · 35 to 1</small></button>
@@ -629,6 +692,32 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
       </div>
     </div>
 
+    <!-- BRACKET -->
+    <div class="stage" data-game="bracket" hidden>
+      <div class="sbhead"><h2 class="sbh">Playoff Bracket Challenge</h2><span class="small" id="brFresh"></span></div>
+      <div class="brstatus" id="brStatus"></div>
+      <div class="brviewing" id="brViewing" hidden></div>
+      <div class="brscroll"><div class="brgrid" id="brGrid"><p class="empty">Loading the bracket from Sleeper…</p></div></div>
+      <div class="brsave" id="brSave" hidden>
+        <button class="go" id="brGo">Save bracket</button>
+        <span class="small" id="brSaveMsg"></span>
+      </div>
+      <div class="panel">
+        <h3 class="sbh" id="brBoardH">Entries</h3>
+        <div class="scroll"><table class="sttable">
+          <thead id="brBoardHead"></thead>
+          <tbody id="brBoard"></tbody>
+        </table></div>
+      </div>
+      <div class="panel" id="brSlotsP" hidden>
+        <h3 class="sbh">Draft slot selection</h3>
+        <div class="brstatus" id="brClock"></div>
+        <div class="brslots" id="brSlots"></div>
+        <ol class="brorder" id="brOrder"></ol>
+      </div>
+      <div class="rules">One bracket per team. Pick the winner of every playoff game; matchups, seeds and results come straight from Sleeper. Under each game, guess the combined points both teams will score in it, whoever ends up playing. You have to pick every game and guess every score to save. Scoring: 10 points for each wild card game you get right, 20 for each semifinal, 40 for the champion (100 max). <b>The final standings decide next year's draft order:</b> once the championship is final, teams choose their draft slot one at a time in bracket order, so first place gets first choice. Ties break in this order: (1) closest guess to the championship game's combined score, (2) smallest total miss across all your score guesses, (3) whoever saved their bracket first (your last save counts, so editing late costs you this one). Teams without a bracket choose after everyone who entered, worst regular-season record first. You can change your bracket until kickoff of the first playoff game, then everything locks. Nobody sees anyone else's picks until then.</div>
+    </div>
+
     <!-- MARKETS -->
     <div class="stage" data-game="markets" hidden>
       <div class="sbhead"><span class="label">Weather · daily high temperature</span><span class="small" id="mkFresh"></span></div>
@@ -780,6 +869,17 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
       <input id="cWrHigh" type="number" placeholder="High °F" aria-label="Official high in °F" style="width:110px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:7px;font-family:var(--mono)">
       <button class="go alt" type="submit" style="font-size:16px;padding:8px 14px">Settle Warroad</button>
     </form>
+    <form class="betrow" id="cBr" style="margin-top:12px" hidden>
+      <span class="small" style="width:100%">Bracket challenge: open picks once Sleeper shows the final playoff seeds (after MNF of week 14). Picks lock at the time below, in your phone's time zone.</span>
+      <select id="cBrOpen" aria-label="Bracket picks" style="background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:7px"><option value="1">Picks open</option><option value="0">Picks closed</option></select>
+      <input id="cBrLock" type="datetime-local" aria-label="Bracket lock time" style="background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:7px">
+      <button class="go alt" type="submit" style="font-size:16px;padding:8px 14px">Save bracket</button>
+      <span class="small" style="width:100%" id="cBrDraftNote"></span>
+      <button class="go alt" type="button" id="cBrFinal" style="font-size:16px;padding:8px 14px">Lock in draft order</button>
+      <input id="cBrSlot" type="number" min="1" max="12" placeholder="Slot" aria-label="Slot for the team on the clock" style="width:90px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:7px;font-family:var(--mono)">
+      <button class="go alt" type="button" id="cBrFor" style="font-size:16px;padding:8px 14px">Choose for team on the clock</button>
+      <button class="linkbtn" type="button" id="cBrClear">Clear draft order</button>
+    </form>
     <div class="betrow" style="margin-top:12px">
       <button class="go alt" id="cBases" style="font-size:16px;padding:8px 14px">Save Sleeper bases</button>
       <button class="go" id="cSettle" style="font-size:16px;padding:8px 14px">Mark settled</button>
@@ -889,10 +989,10 @@ $("pinForm").addEventListener("submit", async e => {
     auth = {team: pickTeam.id, pin}; balance = r.balance;
     try { localStorage.setItem("delts-auth", JSON.stringify(auth)); } catch(e){}
     $("pinForm").hidden = true; pickTeam = null;
-    await refresh(); loadBj(); loadSpin(); loadDropMine();
+    await refresh(); loadBj(); loadSpin(); loadDropMine(); brDirty = false; brView = null; if(!document.querySelector('[data-game="bracket"]').hidden) loadBracket(true);
   } catch(err){ toast(err.message); }
 });
-$("logout").addEventListener("click", () => { auth = null; balance = null; try{ localStorage.removeItem("delts-auth"); }catch(e){} render(); loadSpin(); dropMine = null; renderDrops(); });
+$("logout").addEventListener("click", () => { auth = null; balance = null; try{ localStorage.removeItem("delts-auth"); }catch(e){} render(); loadSpin(); dropMine = null; renderDrops(); brMine = null; brPicks = {}; brGuess = {}; brDirty = false; brView = null; if(brSl) renderBracket(); });
 
 /* ---------- bet controls ---------- */
 const betVals = {roulette:100, blackjack:100, slots:50, dice:100, plinko:50, craps:100, sportsbook:100, markets:100, rocket:50, chicken:50};
@@ -934,7 +1034,7 @@ function showRes(el, b, p, extra){
 let lastCasino = "roulette";
 function selectGame(g){
   if(!document.querySelector(`[data-game="${g}"]`)) g = "roulette";
-  const sec = ["sportsbook","markets","stats","business"].includes(g) ? g : "casino";
+  const sec = ["sportsbook","markets","stats","business","bracket"].includes(g) ? g : "casino";
   if(sec === "casino") lastCasino = g;
   document.querySelectorAll(".sections button").forEach(b => b.setAttribute("aria-pressed", b.dataset.sec === sec));
   $("tabs").hidden = sec !== "casino";
@@ -948,6 +1048,7 @@ function selectGame(g){
   if(g === "markets") setTimeout(() => loadMarkets(true));
   if(g === "stats") setTimeout(() => loadStats());
   if(g === "business") setTimeout(() => loadBiz());
+  if(g === "bracket") setTimeout(() => loadBracket());
 }
 $("tabs").addEventListener("click", e => { const b = e.target.closest(".gtile"); if(b) selectGame(b.dataset.g); });
 document.querySelector(".sections").addEventListener("click", e => { const b = e.target.closest("button[data-sec]"); if(b) selectGame(b.dataset.sec === "casino" ? lastCasino : b.dataset.sec); });
@@ -1839,6 +1940,290 @@ $("go-plinko").addEventListener("click", async () => {
   if(!plAnim){ plAnim=true; requestAnimationFrame(plStep); }
 });
 
+/* ---------- BRACKET CHALLENGE ---------- */
+// Matchups, seeds and results come from Sleeper's public API in the browser. Supabase only stores picks.
+const SLEEPER_LEAGUE = "1382850231774756864";
+const SLEEPER = "https://api.sleeper.app/v1";
+let brSl = null, brSlAt = 0, brSrv = null, brMine = null, brPicks = {}, brGuess = {}, brDirty = false, brView = null, brLoading = false;
+async function slGet(path){
+  const r = await fetch(SLEEPER + path);
+  if(!r.ok) throw new Error("Sleeper " + r.status);
+  return r.json();
+}
+async function brLoadSleeper(force){
+  if(brSl && !force && Date.now() - brSlAt < 60000) return;
+  const [league, bracket, rosters, users, state] = await Promise.all([
+    slGet(`/league/${SLEEPER_LEAGUE}`), slGet(`/league/${SLEEPER_LEAGUE}/winners_bracket`).catch(() => null),
+    slGet(`/league/${SLEEPER_LEAGUE}/rosters`), slGet(`/league/${SLEEPER_LEAGUE}/users`), slGet(`/state/nfl`).catch(() => null)]);
+  const s = league.settings || {};
+  const start = s.playoff_week_start || 15, rtype = s.playoff_round_type || 0;
+  // the title path only: skip the 3rd and 5th place games
+  const matches = (Array.isArray(bracket) ? bracket : []).filter(m => m.p == null || m.p === 1).sort((a, b) => a.r - b.r || a.m - b.m);
+  const maxR = matches.reduce((a, m) => Math.max(a, m.r), 0);
+  const weeksFor = r => rtype === 2 ? [start + 2*(r-1), start + 2*(r-1) + 1]
+                      : rtype === 1 && r === maxR ? [start + r - 1, start + r] : [start + r - 1];
+  const userById = Object.fromEntries((users || []).map(u => [u.user_id, u]));
+  const names = {}, recs = {};
+  (rosters || []).forEach(r => {
+    const u = userById[r.owner_id], st = r.settings || {};
+    names[r.roster_id] = u?.metadata?.team_name || u?.display_name || teams.find(t => t.id === r.roster_id)?.name || "Team " + r.roster_id;
+    recs[r.roster_id] = {w: st.wins || 0, l: st.losses || 0, t: st.ties || 0, pf: (st.fpts || 0) + (st.fpts_decimal || 0) / 100};
+  });
+  // seeds as Sleeper ranks them: wins, then points for
+  const order = Object.keys(recs).map(Number).sort((a, b) => (recs[b].w + recs[b].t/2) - (recs[a].w + recs[a].t/2) || recs[b].pf - recs[a].pf);
+  const seeds = Object.fromEntries(order.map((id, i) => [id, i + 1]));
+  // live and final points for every playoff week already reached
+  const reached = w => !state || state.season_type !== "regular" || w <= state.week;
+  const weeks = [...new Set(matches.flatMap(m => weeksFor(m.r)))].filter(reached);
+  const pts = {};
+  await Promise.all(weeks.map(async w => {
+    try { (await slGet(`/league/${SLEEPER_LEAGUE}/matchups/${w}`)).forEach(x => { (pts[w] ||= {})[x.roster_id] = x.points || 0; }); } catch(e){}
+  }));
+  brSl = {matches, maxR, start, weeksFor, names, recs, seeds, order, pts, playoffTeams: s.playoff_teams || 6, week: state?.week};
+  brSlAt = Date.now();
+}
+const brPts = r => 10 * 2 ** (r - 1);
+const brName = id => brSl?.names[id] || teams.find(t => t.id === id)?.name || "Team " + id;
+const brRoundName = r => r === brSl.maxR ? "Championship" : r === brSl.maxR - 1 ? "Semifinals" : r === 1 && brSl.maxR === 3 ? "Wild card" : "Round " + r;
+// who sits in a slot of a match, as this bracket's picks see it
+function brSlot(m, side, picks){
+  const from = m[`t${side}_from`];
+  if(from && from.w != null) return picks[from.w] ?? null;
+  return m[`t${side}`] ?? null;
+}
+// drop picks that no longer fit (earlier pick changed, or Sleeper's seeds moved)
+function brSanitize(picks){
+  const out = {...picks};
+  brSl.matches.forEach(m => {
+    const c = [brSlot(m, 1, out), brSlot(m, 2, out)];
+    if(out[m.m] != null && !c.includes(out[m.m])) delete out[m.m];
+  });
+  Object.keys(out).forEach(k => { if(!brSl.matches.some(m => m.m === +k)) delete out[k]; });
+  return out;
+}
+function brOut(){ return new Set(brSl.matches.filter(m => m.w != null).map(m => m.l)); }
+function brScore(picks){
+  const out = brOut(); let score = 0, max = 0;
+  brSl.matches.forEach(m => {
+    const p = picks?.[m.m]; if(p == null) return;
+    if(m.w != null){ if(p === m.w){ score += brPts(m.r); max += brPts(m.r); } }
+    else if(!out.has(p)) max += brPts(m.r);
+  });
+  return {score, max};
+}
+function brMatchPts(m, id){
+  if(id == null) return null;
+  const ws = brSl.weeksFor(m.r).filter(w => brSl.pts[w] && brSl.pts[w][id] != null);
+  return ws.length ? ws.reduce((a, w) => a + brSl.pts[w][id], 0) : null;
+}
+const brFinal = () => brSl.matches.find(m => m.r === brSl.maxR);
+function brFinalTotal(){
+  const f = brFinal(); if(!f || f.w == null) return null;
+  return (brMatchPts(f, f.t1) || 0) + (brMatchPts(f, f.t2) || 0);
+}
+// combined points of a finished game
+function brActual(m){ return m.w == null ? null : (brMatchPts(m, m.t1) || 0) + (brMatchPts(m, m.t2) || 0); }
+// tiebreakers for one entry: miss on the championship total, then total miss on every finished game
+function brTB(e){
+  const f = brFinal(), g = e.guesses || {};
+  const ft = f ? brActual(f) : null, champ = ft == null ? 0 : Math.abs((e.tiebreak ?? g[f.m] ?? 1e6) - ft);
+  let total = 0; brSl.matches.forEach(m => { const a = brActual(m); if(a != null) total += Math.abs((g[m.m] ?? 1e6) - a); });
+  return {champ, total, ft};
+}
+function brComplete(){ return brSl.matches.every(m => brPicks[m.m] != null && Number.isFinite(brGuess[m.m])); }
+function brStatusLine(){
+  const status = $("brStatus"); if(!brSrv){ status.innerHTML = "The commish still needs to run the bracket setup in Supabase."; return; }
+  let line = brLockText();
+  if(!auth) line += " Pick your team at the top to fill out a bracket.";
+  else if(brView == null && brReady()){
+    const sc = brScore(brPicks), n = Object.keys(brPicks).length, ng = brSl.matches.filter(m => Number.isFinite(brGuess[m.m])).length, tot = brSl.matches.length;
+    if(brSrv.locked) line += brMine?.updated_at ? ` Your score: <b>${sc.score}</b> (max ${sc.max}).` : " You didn't enter a bracket.";
+    else if(brEditable()) line += ` ${n} of ${tot} picked, ${ng} of ${tot} scores guessed${brDirty ? " · <b>unsaved changes</b>" : brMine?.updated_at ? " · saved" : ""}.`;
+  }
+  status.innerHTML = line;
+}
+function brEditable(){
+  return !!(auth && brSrv && brSrv.open && !brSrv.locked && brView == null && brReady());
+}
+// every first-round slot (and bye) is set in Sleeper
+function brReady(){ return brSl && brSl.matches.length > 0 && brSl.matches.filter(m => m.r === 1).every(m => m.t1 != null && m.t2 != null); }
+
+async function loadBracket(force){
+  if(brLoading) return; brLoading = true;
+  try {
+    await brLoadSleeper(force);
+    brSrv = await rpc("br_state", {}).catch(e => { if(/br_state/.test(e.message)) return null; throw e; });
+    if(auth && brSrv && !brDirty){
+      try { brMine = await rpc("br_mine", creds()); brPicks = brSanitize(brMine.picks || {}); brGuess = {...(brMine.guesses || {})}; }
+      catch(e){ onAuthError(e); }
+    }
+    $("brFresh").textContent = "Sleeper · updated " + new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  } catch(e){
+    $("brGrid").innerHTML = `<p class="empty">Couldn't load the bracket from Sleeper. ${esc(e.message)}</p>`;
+    brLoading = false; return;
+  }
+  brLoading = false; renderBracket();
+}
+function brLockText(){
+  if(!brSrv) return "";
+  const d = new Date(brSrv.lock_at), when = d.toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit"});
+  if(brSrv.locked) return `<span class="pill lock">Locked</span> Picks locked ${esc(when)}.`;
+  const ms = d - Date.now(), h = Math.floor(ms / 3600000), mn = Math.floor(ms % 3600000 / 60000);
+  const left = h >= 24 ? Math.floor(h / 24) + "d " + (h % 24) + "h" : h + "h " + mn + "m";
+  return brSrv.open ? `<span class="pill live">Open</span> Locks <b>${esc(when)}</b> (${left} left).`
+                    : `<span class="pill">Not open yet</span> Picks open once the seeds are final in Sleeper. Locks ${esc(when)}.`;
+}
+function renderBracket(){
+  if(!brSl) return;
+  const grid = $("brGrid"), status = $("brStatus");
+  // bracket not published by Sleeper yet: show projected seeds instead
+  if(!brReady()){
+    brStatusLine();
+    grid.innerHTML = `<div class="panel" style="grid-column:1/-1"><span class="label">Projected seeds (regular season isn't over)</span>
+      <div class="brseeds">${brSl.order.slice(0, brSl.playoffTeams).map(id => { const r = brSl.recs[id];
+        return `<div><span class="sd">#${brSl.seeds[id]}</span><span>${esc(brName(id))}</span><span class="rec">${r.w}-${r.l}${r.t ? "-" + r.t : ""}</span></div>`; }).join("")}</div>
+      <p class="small">The bracket shows up here once Sleeper sets the playoff matchups after week ${brSl.start - 1}.</p></div>`;
+    $("brSave").hidden = true; $("brViewing").hidden = true; renderBrBoard(); return;
+  }
+  const viewing = brView != null, entry = viewing ? brSrv?.entries.find(e => e.team_id === brView) : null;
+  const picks = viewing ? brSanitize(entry?.picks || {}) : brPicks;
+  const guesses = viewing ? (entry?.guesses || {}) : brGuess;
+  const edit = brEditable(), out = brOut();
+  brStatusLine();
+  $("brViewing").hidden = !viewing;
+  if(viewing){ const sc = brScore(picks); $("brViewing").innerHTML = `<span>Viewing <b>${esc(brName(brView))}</b>'s bracket · ${sc.score} pts (max ${sc.max})${entry?.tiebreak != null ? " · title game guess " + entry.tiebreak : ""}</span><button class="linkbtn" id="brBack">Back to mine</button>`; }
+
+  const cols = [];
+  for(let r = 1; r <= brSl.maxR; r++){
+    const ms = brSl.matches.filter(m => m.r === r), wk = brSl.weeksFor(r);
+    cols.push(`<div class="brcol"><h4>${brRoundName(r)}<small>Wk ${wk.join("–")} · ${brPts(r)} pts</small></h4><div class="brms">${ms.map(m => {
+      const rows = [1, 2].map(side => {
+        const id = brSlot(m, side, picks), actual = m[`t${side}`];
+        if(id == null) return `<button class="brt tbd" disabled><span class="sd"></span><span class="nm">${m[`t${side}_from`] ? "Winner of game " + m[`t${side}_from`].w : "TBD"}</span></button>`;
+        const picked = picks[m.m] === id, done = m.w != null;
+        let cls = "brt", mk = "";
+        if(picked){ cls += done ? (m.w === id ? " right" : " wrong") : " pick"; mk = done ? (m.w === id ? "✓" : "✗") : "●"; }
+        if(!done && out.has(id)) cls += " dead";
+        if(done && m.w === id) cls += " won";
+        // show the score only when this team is really in this game
+        const p = actual === id ? brMatchPts(m, id) : null;
+        return `<button class="${cls}" data-m="${m.m}" data-t="${id}" ${edit ? "" : "disabled"}><span class="sd">${brSl.seeds[id] || ""}</span><span class="nm">${esc(brName(id))}</span>${p != null ? `<span class="pt">${p.toFixed(1)}</span>` : ""}<span class="mk">${mk}</span></button>`;
+      }).join("");
+      const note = m.w != null && picks[m.m] != null && picks[m.m] !== m.w ? `<div class="bye">Won by ${esc(brName(m.w))}</div>` : "";
+      const a = brActual(m), lab = r === brSl.maxR ? "Title game total" : "Total pts";
+      const gu = edit ? `<label class="brg">${lab}<input data-g="${m.m}" type="number" min="0" max="600" inputmode="numeric" placeholder="guess" value="${Number.isFinite(guesses[m.m]) ? guesses[m.m] : ""}" aria-label="${lab} guess"></label>`
+        : guesses[m.m] != null ? `<div class="brg"><span>Guess <b>${guesses[m.m]}</b></span>${a != null ? `<span>Actual <b>${a.toFixed(1)}</b> · off ${Math.abs(guesses[m.m] - a).toFixed(1)}</span>` : ""}</div>` : "";
+      return `<div class="brm">${rows}${note}${gu}</div>`; }).join("")}</div></div>`);
+  }
+  const f = brFinal(), champ = f ? picks[f.m] : null, champDead = champ != null && (out.has(champ) || (f.w != null && f.w !== champ));
+  cols.push(`<div class="brcol"><h4>Champion<small>Who lifts the trophy</small></h4><div class="brms"><div class="brchamp"><span class="label">${viewing ? "Their" : "Your"} pick</span>
+    <b class="${champDead ? "dead" : ""}">${champ != null ? esc(brName(champ)) : "—"}</b>${f && f.w != null ? `<p class="small">Champion: ${esc(brName(f.w))}${brFinalTotal() != null ? " · final total " + brFinalTotal().toFixed(1) : ""}</p>` : ""}</div></div></div>`);
+  grid.innerHTML = cols.join("");
+  $("brSave").hidden = !edit;
+  renderBrBoard();
+}
+// bracket finish: entrants by points and tiebreakers, then teams with no bracket (worst record first)
+function brRanking(){
+  const ids = (brSl?.order?.length ? brSl.order : teams.map(t => t.id));
+  const ready = brReady(), f = ready ? brFinal() : null;
+  const rows = brSrv.entries.map(e => {
+    const picks = ready ? brSanitize(e.picks || {}) : {}, sc = ready ? brScore(picks) : {score: 0, max: 0};
+    return {e, sc, champ: f ? picks[f.m] : null, tb: ready ? brTB(e) : {champ: 0, total: 0}, at: new Date(e.updated_at).getTime()};
+  }).sort((a, b) => b.sc.score - a.sc.score || a.tb.champ - b.tb.champ || a.tb.total - b.tb.total || a.at - b.at);
+  const entered = new Set(rows.map(x => x.e.team_id));
+  const absent = [...ids].reverse().filter(id => !entered.has(id));
+  return {ids, ready, f, rows, absent, order: [...rows.map(x => x.e.team_id), ...absent],
+    finalDone: !!(f && f.w != null), anyDone: ready && brSl.matches.some(m => m.w != null)};
+}
+function renderBrBoard(){
+  const head = $("brBoardHead"), body = $("brBoard");
+  if(!brSrv){ head.innerHTML = ""; body.innerHTML = `<tr><td class="empty">Not set up yet.</td></tr>`; return; }
+  const ids = (brSl?.order?.length ? brSl.order : teams.map(t => t.id));
+  if(!brSrv.locked){
+    $("brBoardH").textContent = "Who's in";
+    head.innerHTML = `<tr><th>Team</th><th>Bracket</th></tr>`;
+    const inSet = new Set(brSrv.entries.map(e => e.team_id));
+    body.innerHTML = ids.map(id => `<tr class="${id === auth?.team ? "me" : ""}"><td class="tname">${esc(brName(id))}</td><td>${inSet.has(id) ? "✓ In" : '<span class="small">Not yet</span>'}</td></tr>`).join("")
+      + `<tr><td colspan="2" class="small">${inSet.size} of ${ids.length} brackets in. Picks show up here when brackets lock.</td></tr>`;
+    return;
+  }
+  $("brBoardH").textContent = "Bracket finish";
+  const {ready, rows, absent, finalDone, anyDone} = brRanking(), out = ready ? brOut() : new Set();
+  const locked = brSrv.order?.length > 0;
+  head.innerHTML = `<tr><th>#</th><th>Team</th><th>Champion pick</th><th class="r">Pts</th><th class="r">Max</th><th class="r">Title guess</th><th class="r">Total miss</th></tr>`;
+  body.innerHTML = rows.map((x, i) => `<tr data-view="${x.e.team_id}" class="${x.e.team_id === auth?.team ? "me" : ""}"><td class="num">${i + 1}</td><td class="tname">${esc(brName(x.e.team_id))}</td>
+      <td>${x.champ != null ? `<span style="${out.has(x.champ) ? "text-decoration:line-through;color:var(--muted)" : ""}">${esc(brName(x.champ))}</span>` : "—"}</td>
+      <td class="r num"><b>${x.sc.score}</b></td><td class="r num">${x.sc.max}</td>
+      <td class="r num">${x.e.tiebreak ?? "—"}${finalDone ? ` <span class="small">(off ${x.tb.champ.toFixed(1)})</span>` : ""}</td>
+      <td class="r num">${anyDone ? x.tb.total.toFixed(1) : "—"}</td></tr>`).join("")
+    + absent.map((id, i) => `<tr class="${id === auth?.team ? "me" : ""}"><td class="num">${rows.length + i + 1}</td><td class="tname">${esc(brName(id))}</td><td colspan="5" class="small">No bracket</td></tr>`).join("")
+    + `<tr><td colspan="7" class="small">${locked ? "Final, and locked in by the commish. This is the order teams choose their draft slot in." : finalDone ? "Final. Once the commish locks it in, teams choose their draft slot in this order." : "Projected: changes as games finish. This is the order teams will choose their draft slot in. Ties: title game guess, then total miss on every score guess, then earliest save."}</td></tr>`;
+  renderBrSlots();
+}
+let brSlotArm = null;
+function renderBrSlots(){
+  const ord = brSrv?.order || [], panel = $("brSlotsP");
+  panel.hidden = !ord.length; if(!ord.length) return;
+  const n = ord.length, clock = ord.find(o => o.slot == null), bySlot = Object.fromEntries(ord.filter(o => o.slot != null).map(o => [o.slot, o]));
+  const mine = clock && auth && clock.team_id === auth.team;
+  $("brClock").innerHTML = !clock ? "<b>Every slot is chosen.</b> This is next year's draft order."
+    : mine ? `<b>You're on the clock.</b> Tap a slot, then tap it again to lock it in.`
+    : `On the clock: <b>${esc(brName(clock.team_id))}</b> (choice ${clock.pick} of ${n}).`;
+  $("brSlots").innerHTML = Array.from({length: n}, (_, i) => i + 1).map(s => {
+    const o = bySlot[s];
+    if(o) return `<button class="brslot taken" disabled><span class="label">Slot ${s}</span><b>${esc(brName(o.team_id))}</b><small>${o.chosen_by === "commish" ? "set by commish" : o.chosen_by === "auto" ? "last one left" : "choice " + o.pick}</small></button>`;
+    return `<button class="brslot ${brSlotArm === s ? "arm" : ""}" data-slot="${s}" ${mine ? "" : "disabled"}><span class="label">Slot ${s}</span><b>${mine ? (brSlotArm === s ? "Tap to confirm" : "Open") : "Open"}</b><small>${mine ? "" : "&nbsp;"}</small></button>`;
+  }).join("");
+  $("brOrder").innerHTML = ord.map(o => `<li class="${o.team_id === auth?.team ? "me" : ""}${clock && o.pick === clock.pick ? " clock" : ""}"><span class="num">${o.pick}.</span> ${esc(brName(o.team_id))} <span class="small">${o.slot != null ? "took slot " + o.slot : clock && o.pick === clock.pick ? "on the clock" : "waiting"}</span></li>`).join("");
+}
+$("brSlots").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-slot]"); if(!b || b.disabled) return;
+  const s = +b.dataset.slot;
+  if(brSlotArm !== s){ brSlotArm = s; renderBrSlots(); return; }
+  brSlotArm = null;
+  try { await rpc("br_choose_slot", {...creds(), p_slot: s}); toast(`You took draft slot ${s}.`); }
+  catch(err){ onAuthError(err); }
+  brSrv = await rpc("br_state", {}).catch(() => brSrv); renderBracket();
+});
+$("brGrid").addEventListener("click", e => {
+  const b = e.target.closest("button.brt[data-m]"); if(!b || !brEditable()) return;
+  const m = +b.dataset.m, t = +b.dataset.t;
+  brPicks = brSanitize({...brPicks, [m]: t});
+  brDirty = true; $("brSaveMsg").textContent = ""; renderBracket();
+});
+$("brGrid").addEventListener("input", e => {
+  const inp = e.target.closest("input[data-g]"); if(!inp || !brEditable()) return;
+  const v = inp.value.trim() === "" ? NaN : Math.round(Number(inp.value));
+  if(Number.isFinite(v)) brGuess[inp.dataset.g] = v; else delete brGuess[inp.dataset.g];
+  brDirty = true; $("brSaveMsg").textContent = ""; brStatusLine();
+});
+$("brGo").addEventListener("click", async () => {
+  if(!brEditable()) return;
+  if(!brComplete()){ $("brSaveMsg").textContent = "Pick every game and guess every combined score first. Empty guesses are outlined in gold."; return; }
+  const guesses = Object.fromEntries(brSl.matches.map(m => [m.m, brGuess[m.m]]));
+  if(Object.values(guesses).some(v => v < 0 || v > 600)){ $("brSaveMsg").textContent = "Score guesses should be combined points, like 245."; return; }
+  const tie = guesses[brFinal().m];
+  try {
+    await rpc("br_save", {...creds(), p_picks: brPicks, p_guesses: guesses, p_tiebreak: tie});
+    brDirty = false; brMine = {picks: brPicks, guesses, tiebreak: tie, updated_at: new Date().toISOString()};
+    $("brSaveMsg").textContent = "Saved. Good luck. Saving again later moves your save time back for the last tiebreaker.";
+    brSrv = await rpc("br_state", {}).catch(() => brSrv); renderBracket();
+  } catch(err){ onAuthError(err); }
+});
+$("brViewing").addEventListener("click", e => { if(e.target.id === "brBack"){ brView = null; renderBracket(); } });
+$("brBoard").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-view]"); if(!tr) return;
+  const id = +tr.dataset.view; brView = id === auth?.team ? null : id; renderBracket();
+  $("brGrid").scrollIntoView({behavior: reduced() ? "auto" : "smooth", block: "nearest"});
+});
+// refresh every 2 minutes, or every 15 seconds while teams are choosing draft slots
+let brTick = 0;
+setInterval(() => {
+  if(document.hidden || document.querySelector('[data-game="bracket"]').hidden) return;
+  const choosing = brSrv?.order?.some(o => o.slot == null);
+  if(choosing || ++brTick % 8 === 0) loadBracket(true);
+}, 15000);
+
 /* ---------- commish ---------- */
 let adminPin = null, settleArmed = false, overview = [];
 async function loadAdmin(){
@@ -1848,6 +2233,7 @@ async function loadAdmin(){
   const hasRebate = cfg && cfg.rebate_pct != null; $("cRebateWrap").hidden = !hasRebate; if(hasRebate) $("cRebate").value = cfg.rebate_pct;
   const hasCap = cfg && cfg.parlay_max_payout != null; $("cCapWrap").hidden = !hasCap; if(hasCap) $("cCap").value = cfg.parlay_max_payout;
   $("cWr").hidden = false;
+  loadBrAdmin();
   const hasBiz = cfg && cfg.biz_week_cap != null; $("cClickWrap").hidden = $("cBizWrap").hidden = !hasBiz;
   if(hasBiz){ $("cClick").value = cfg.click_daily_cap; $("cBiz").value = cfg.biz_week_cap; }
   const hasDrops = cfg && cfg.drop_td != null; $("cTdWrap").hidden = $("cFgWrap").hidden = !hasDrops;
@@ -1863,6 +2249,46 @@ async function loadAdmin(){
     <td class="r num">${t.owed>0?`<b>${fmt(t.withRebate)}</b>`:"—"}</td>
     <td>${t.claimed?`<button class="linkbtn" data-reset="${t.id}">Reset</button>`:'<span class="small">open</span>'}</td></tr>`).join("");
 }
+async function loadBrAdmin(){
+  let s; try { s = await rpc("br_state", {}); } catch(e){ $("cBr").hidden = true; return; }
+  brSrv = s; const hasOrder = Array.isArray(s.order), ord = s.order || [], clock = ord.find(o => o.slot == null);
+  $("cBrFinal").hidden = !hasOrder || ord.length > 0; $("cBrClear").hidden = !ord.length;
+  $("cBrSlot").hidden = $("cBrFor").hidden = !clock;
+  $("cBrDraftNote").textContent = !hasOrder ? "Run migrate_bracket_slots.sql to turn on draft slot selection."
+    : !ord.length ? "After the championship is final, lock in the bracket finish. That freezes the order (stat corrections won't change it) and starts slot selection."
+    : clock ? `Slot selection: ${brName(clock.team_id)} is on the clock. If they're holding things up, choose for them.` : "Every draft slot is chosen.";
+  $("cBr").hidden = false; $("cBrOpen").value = s.open ? "1" : "0";
+  const d = new Date(s.lock_at), p = n => String(n).padStart(2, "0");
+  $("cBrLock").value = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+$("cBr").addEventListener("submit", async e => {
+  e.preventDefault();
+  const d = new Date($("cBrLock").value); if(isNaN(d)) return toast("Pick a lock time.");
+  try { await rpc("admin_br_set", {p_pin: adminPin, p_open: $("cBrOpen").value === "1", p_lock: d.toISOString()}); toast("Bracket settings saved."); brSrv = null; loadBracket(true); }
+  catch(err){ toast(err.message); }
+});
+$("cBrFinal").addEventListener("click", async () => {
+  try {
+    if(!brSl) await brLoadSleeper(true);
+    brSrv = await rpc("br_state", {});
+    const rk = brRanking();
+    if(!rk.finalDone && !confirm("The championship isn't final in Sleeper yet. Lock in the current order anyway?")) return;
+    if(!confirm("Lock in this order?\n\n" + rk.order.map((id, i) => (i + 1) + ". " + brName(id)).join("\n"))) return;
+    await rpc("admin_br_finalize", {p_pin: adminPin, p_order: rk.order}); toast("Draft order locked in. Slot selection is on.");
+  } catch(err){ toast(err.message); }
+  await loadBrAdmin(); loadBracket(true);
+});
+$("cBrFor").addEventListener("click", async () => {
+  const s = parseInt($("cBrSlot").value); if(!s) return toast("Type a slot number.");
+  try { await rpc("admin_br_choose_for", {p_pin: adminPin, p_slot: s}); toast("Slot " + s + " chosen."); $("cBrSlot").value = ""; }
+  catch(err){ toast(err.message); }
+  await loadBrAdmin(); loadBracket(true);
+});
+$("cBrClear").addEventListener("click", async () => {
+  if(!confirm("Clear the locked draft order and every slot chosen so far?")) return;
+  try { await rpc("admin_br_clear", {p_pin: adminPin}); toast("Draft order cleared."); } catch(err){ toast(err.message); }
+  await loadBrAdmin(); loadBracket(true);
+});
 $("adminLogin").addEventListener("submit", async e => {
   e.preventDefault(); adminPin = $("adminPin").value.trim();
   try { await loadAdmin(); } catch(err){ adminPin = null; toast(err.message); }
