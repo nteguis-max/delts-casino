@@ -12,9 +12,11 @@ insert into br_config(id) values (1) on conflict (id) do nothing;
 create table if not exists br_entries (
   team_id int primary key references teams(id),
   picks jsonb not null default '{}'::jsonb,   -- {"<sleeper match id>": <roster id>}
-  tiebreak int,                               -- combined points in the championship game
-  updated_at timestamptz not null default now()
+  tiebreak int,                               -- guessed combined points in the championship game
+  guesses jsonb not null default '{}'::jsonb, -- {"<sleeper match id>": guessed combined points}
+  updated_at timestamptz not null default now() -- last save; the final tiebreaker (earlier wins)
 );
+alter table br_entries add column if not exists guesses jsonb not null default '{}'::jsonb;
 alter table br_config enable row level security;
 alter table br_entries enable row level security;
 revoke all on br_config, br_entries from anon, authenticated;
@@ -27,7 +29,8 @@ language sql stable security definer set search_path = public as $$
     'entries', coalesce((select json_agg(json_build_object(
         'team_id', e.team_id, 'updated_at', e.updated_at,
         'picks', case when now() >= c.lock_at then e.picks end,
-        'tiebreak', case when now() >= c.lock_at then e.tiebreak end) order by e.team_id)
+        'tiebreak', case when now() >= c.lock_at then e.tiebreak end,
+        'guesses', case when now() >= c.lock_at then e.guesses end) order by e.team_id)
       from br_entries e), '[]'::json))
   from br_config c where c.id = 1 $$;
 
@@ -37,10 +40,12 @@ declare t teams; e br_entries;
 begin
   t := _auth(p_team, p_pin); if t.id is null then return json_build_object('error', 'Wrong PIN'); end if;
   select * into e from br_entries where team_id = p_team;
-  return json_build_object('picks', coalesce(e.picks, '{}'::jsonb), 'tiebreak', e.tiebreak, 'updated_at', e.updated_at);
+  return json_build_object('picks', coalesce(e.picks, '{}'::jsonb), 'guesses', coalesce(e.guesses, '{}'::jsonb), 'tiebreak', e.tiebreak, 'updated_at', e.updated_at);
 end $$;
 
-create or replace function br_save(p_team int, p_pin text, p_picks jsonb, p_tiebreak int) returns json
+drop function if exists br_save(int, text, jsonb, int);
+-- p_tiebreak is the championship guess; p_guesses holds a combined-score guess for every game
+create or replace function br_save(p_team int, p_pin text, p_picks jsonb, p_guesses jsonb, p_tiebreak int) returns json
 language plpgsql security definer set search_path = public as $$
 declare t teams; c br_config; k text; v jsonb;
 begin
@@ -55,9 +60,15 @@ begin
       raise exception 'Bad pick.';
     end if;
   end loop;
-  if p_tiebreak is not null and (p_tiebreak < 0 or p_tiebreak > 600) then raise exception 'Tiebreaker should be a combined score, like 245.'; end if;
-  insert into br_entries(team_id, picks, tiebreak, updated_at) values (p_team, p_picks, p_tiebreak, now())
-    on conflict (team_id) do update set picks = excluded.picks, tiebreak = excluded.tiebreak, updated_at = now();
+  if jsonb_typeof(p_guesses) <> 'object' or (select count(*) from jsonb_object_keys(p_guesses)) > 20 then raise exception 'Bad score guesses.'; end if;
+  for k, v in select * from jsonb_each(p_guesses) loop
+    if k !~ '^\d{1,3}$' or jsonb_typeof(v) <> 'number' or v::text::numeric < 0 or v::text::numeric > 600 then
+      raise exception 'Score guesses should be combined points, like 245.';
+    end if;
+  end loop;
+  if p_tiebreak is null or p_tiebreak < 0 or p_tiebreak > 600 then raise exception 'Guess the combined score of the championship game.'; end if;
+  insert into br_entries(team_id, picks, guesses, tiebreak, updated_at) values (p_team, p_picks, p_guesses, p_tiebreak, now())
+    on conflict (team_id) do update set picks = excluded.picks, guesses = excluded.guesses, tiebreak = excluded.tiebreak, updated_at = now();
   return json_build_object('ok', true, 'updated_at', now());
 end $$;
 
@@ -70,6 +81,6 @@ begin
   return json_build_object('ok', true);
 end $$;
 
-grant execute on function br_state(), br_mine(int, text), br_save(int, text, jsonb, int), admin_br_set(text, boolean, timestamptz) to anon, authenticated;
+grant execute on function br_state(), br_mine(int, text), br_save(int, text, jsonb, jsonb, int), admin_br_set(text, boolean, timestamptz) to anon, authenticated;
 
 notify pgrst, 'reload schema';
