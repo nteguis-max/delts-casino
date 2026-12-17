@@ -453,6 +453,14 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
 .brchip.in small{color:var(--win);font-weight:700}
 .brchip.me{box-shadow:0 0 0 2px var(--amber) inset}
 .brswipe{display:none;font-size:12px;color:var(--muted);text-align:right;margin-top:-8px}
+.brprize{display:flex;gap:8px;align-items:flex-start;background:rgba(255,178,46,.1);border:1px solid rgba(255,178,46,.35);border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.4}
+.brprize b{color:var(--amber)}
+.brlive{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ff6b74;padding:5px 10px 0}
+.brlive i{width:8px;height:8px;border-radius:50%;background:#ff4d58;box-shadow:0 0 0 0 rgba(255,77,88,.6)}
+@media (prefers-reduced-motion:no-preference){.brlive i{animation:brpulse 1.6s infinite}}
+@keyframes brpulse{0%{box-shadow:0 0 0 0 rgba(255,77,88,.6)}70%{box-shadow:0 0 0 7px rgba(255,77,88,0)}100%{box-shadow:0 0 0 0 rgba(255,77,88,0)}}
+.brm.islive{border-color:rgba(255,77,88,.55)}
+.brt.lead .pt{color:var(--win);font-weight:700}
 .brmeter{height:8px;border-radius:999px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}
 .brmeter i{display:block;height:100%;background:linear-gradient(90deg,var(--turf),var(--win));border-radius:999px}
 .brstatus{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px}
@@ -751,7 +759,7 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
         <div class="brhero-l">
           <span class="brtag">🏈 Washed Delts · 2026 playoffs</span>
           <h2>Bracket Challenge</h2>
-          <p>Call every playoff game. <b>Win the bracket, pick your draft slot first</b> next year.</p>
+          <p>Call every playoff game. <b>Your finish sets next year's draft order</b>: 1st place picks their draft slot first.</p>
         </div>
         <div class="brclock" id="brClockBox"><span id="brCdLab">Picks lock in</span><b id="brCd">—</b><small id="brCdWhen"></small></div>
       </div>
@@ -781,6 +789,7 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
       </details>
       <div class="panel">
         <div class="sbhead"><h3 class="sbh" id="brBoardH">Entries</h3><span class="small" id="brFresh"></span></div>
+        <div id="brBoardNote"></div>
         <div class="scroll"><table class="sttable">
           <thead id="brBoardHead"></thead>
           <tbody id="brBoard"></tbody>
@@ -2131,15 +2140,25 @@ function brOut(){ return new Set(brSl.matches.filter(m => m.w != null).map(m => 
 // a Toilet Bowl pick can't happen once Sleeper has put two other teams in that game
 const brTDead = (m, id) => m.w == null && m.t1 != null && m.t2 != null && id !== m.t1 && id !== m.t2;
 const brTWorth = 10;
+// a game being played right now: both teams set, not final, and points on the board. Returns who's ahead.
+function brLiveLead(m){
+  if(m.w != null || m.t1 == null || m.t2 == null) return null;
+  const a = brMatchPts(m, m.t1), b = brMatchPts(m, m.t2);
+  if(a == null || b == null || (a === 0 && b === 0)) return null;
+  return a > b ? m.t1 : b > a ? m.t2 : 0;   // 0 = tied right now
+}
+const brAnyLive = () => !!brSl && brReady() && brAll().some(m => brLiveLead(m) != null);
 function brScore(picks){
-  const out = brOut(); let score = 0, max = 0;
+  const out = brOut(); let score = 0, max = 0, live = 0;
   brAll().forEach(m => {
     const p = picks?.[m.k]; if(p == null) return;
     const toilet = m.kind === "t", worth = id => toilet ? brTWorth : brWorth(m.r, id);
     if(m.w != null){ if(p === m.w){ score += worth(m.w); max += worth(m.w); } }
     else if(toilet ? !brTDead(m, p) : !out.has(p)) max += worth(p);
+    // if the game ended right now
+    if(m.w == null && brLiveLead(m) === p) live += worth(p);
   });
-  return {score, max};
+  return {score, max, live: score + live};
 }
 function brMatchPts(m, id){
   if(id == null) return null;
@@ -2185,7 +2204,9 @@ function brStatusLine(){
     const all = brAll(), sc = brScore(brPicks), n = all.filter(m => brPicks[m.k] != null).length, ng = brSl.matches.filter(m => Number.isFinite(brGuess[m.k])).length;
     // saved before the Toilet Bowl was added: tell them to finish it
     const savedShort = brMine?.updated_at && all.some(m => brMine.picks?.[m.k] == null);
-    if(brSrv.locked) line = brMine?.updated_at ? `🔒 Brackets are locked. You have <b>${sc.score}</b> points so far, with up to <b>${sc.max}</b> still possible.` : "🔒 Brackets are locked, and you didn't enter one.";
+    if(brSrv.locked) line = !brMine?.updated_at ? "🔒 Brackets are locked, and you didn't enter one."
+      : brAnyLive() ? `<span class="brlive" style="margin:0"><i></i>Live</span> You'd have <b>${sc.live}</b> points if the games ended now (${sc.score} locked in, up to ${sc.max} possible).`
+      : `🔒 Brackets are locked. You have <b>${sc.score}</b> points so far, with up to <b>${sc.max}</b> still possible.`;
     else if(brEditable()){
       const saved = !!brMine?.updated_at && !brDirty && !savedShort && brComplete();
       const st = (cls, num, title, sub) => `<div class="brstep ${cls}"><i>${cls === "done" ? "✓" : num}</i><div style="min-width:0"><b>${title}</b><small>${sub}</small></div></div>`;
@@ -2238,6 +2259,7 @@ function brLockText(){
 // one game card; toilet games have no score guess and a flat 10 points
 function brCard(m, picks, guesses, edit, out){
   const toilet = m.kind === "t", final = toilet ? m.r === brSl.tMaxR : m.r === brSl.maxR;
+  const lead = brLiveLead(m);
   const rows = [1, 2].map(side => {
     const id = brSlot(m, side, picks), actual = m[`t${side}`], from = m[`t${side}_from`];
     if(id == null){
@@ -2249,20 +2271,22 @@ function brCard(m, picks, guesses, edit, out){
     if(picked){ cls += done ? (m.w === id ? " right" : " wrong") : " pick"; mk = done ? (m.w === id ? "✓" : "✗") : "●"; }
     if(!done && (toilet ? brTDead(m, id) : out.has(id))) cls += " dead";
     if(done && m.w === id) cls += " won";
+    if(lead != null && lead !== 0 && lead === id) cls += " lead";
     // show the score only when this team is really in this game
     const p = actual === id ? brMatchPts(m, id) : null;
     const worth = toilet ? brTWorth : brWorth(m.r, id);
     return `<button class="${cls}" data-m="${m.k}" data-t="${id}" ${edit ? "" : "disabled"}>${brAv(id, brSeed(id))}<span class="nm">${esc(brName(id))}</span>${p != null ? `<span class="pt">${p.toFixed(1)}</span>` : m.w == null ? `<span class="pt" title="Points if this pick is right">+${worth}</span>` : ""}<span class="mk">${mk}</span></button>`;
   }).join("");
   const note = m.w != null && picks[m.k] != null && picks[m.k] !== m.w ? `<div class="bye">Won by ${esc(brName(m.w))}</div>` : "";
+  const liveTag = lead != null ? `<div class="brlive"><i></i>Live · ${lead === 0 ? "tied" : esc(brName(lead)) + " leads"}</div>` : "";
   if(toilet){
     const adv = brSl.tLoserAdv ? (final ? "the loser finishes last" : "the loser moves on") : (final ? "the winner takes the consolation" : "the winner moves on");
-    return `<div class="brm"><div class="bye">Game ${m.n ?? m.m} · pick the winner, ${adv}</div>${rows}${note}</div>`;
+    return `<div class="brm ${lead != null ? "islive" : ""}">${liveTag}<div class="bye">Game ${m.n ?? m.m} · pick the winner, ${adv}</div>${rows}${note}</div>`;
   }
   const a = brActual(m), lab = final ? "Title game total" : "Total pts";
   const gu = edit ? `<label class="brg">${lab}<input data-g="${m.k}" type="number" min="0" max="600" inputmode="numeric" placeholder="guess" value="${Number.isFinite(guesses[m.k]) ? guesses[m.k] : ""}" aria-label="${lab} guess"></label>`
     : guesses[m.k] != null ? `<div class="brg"><span>Guess <b>${guesses[m.k]}</b></span>${a != null ? `<span>Actual <b>${a.toFixed(1)}</b> · off ${Math.abs(guesses[m.k] - a).toFixed(1)}</span>` : ""}</div>` : "";
-  return `<div class="brm">${rows}${note}${gu}</div>`;
+  return `<div class="brm ${lead != null ? "islive" : ""}">${liveTag}${rows}${note}${gu}</div>`;
 }
 function renderBracket(){
   if(!brSl) return;
@@ -2331,29 +2355,35 @@ function brRanking(){
 }
 function renderBrBoard(){
   const head = $("brBoardHead"), body = $("brBoard");
-  if(!brSrv){ head.innerHTML = ""; body.innerHTML = `<tr><td class="empty">Not set up yet.</td></tr>`; return; }
+  if(!brSrv){ head.innerHTML = ""; $("brBoardNote").innerHTML = ""; body.innerHTML = `<tr><td class="empty">Not set up yet.</td></tr>`; return; }
   const ids = (brSl?.order?.length ? brSl.order : teams.map(t => t.id));
   if(!brSrv.locked){
     $("brBoardH").textContent = "Who's in";
-    head.innerHTML = "";
+    head.innerHTML = ""; $("brBoardNote").innerHTML = "";
     const inSet = new Set(brSrv.entries.map(e => e.team_id));
     body.innerHTML = `<tr><td style="border:0;padding:0;white-space:normal">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><span><b>${inSet.size}</b> of ${ids.length} brackets in</span><span class="small">Picks stay secret until lock</span></div>
+      <div class="brprize" style="margin-bottom:10px">🏆 <span>The final standings set next year's draft order: <b>1st place chooses their draft slot first</b>, 2nd chooses next, and so on.</span></div>
       <div class="brmeter" style="margin-bottom:12px"><i style="width:${Math.round(100 * inSet.size / Math.max(1, ids.length))}%"></i></div>
       <div class="brchips">${ids.map(id => `<div class="brchip ${inSet.has(id) ? "in" : ""} ${id === auth?.team ? "me" : ""}">${brAv(id)}<span class="cn">${esc(brName(id))}</span><small>${inSet.has(id) ? "✓ In" : "Not yet"}</small></div>`).join("")}</div></td></tr>`;
     return;
   }
-  $("brBoardH").textContent = "Bracket finish";
-  const {ready, rows, absent, finalDone, anyDone} = brRanking(), out = ready ? brOut() : new Set();
-  const locked = brSrv.order?.length > 0;
-  head.innerHTML = `<tr><th>#</th><th>Team</th><th>Champion pick</th><th class="r">Pts</th><th class="r">Max</th><th class="r">Title guess</th><th class="r">Total miss</th></tr>`;
-  body.innerHTML = rows.map((x, i) => `<tr data-view="${x.e.team_id}" class="${x.e.team_id === auth?.team ? "me" : ""}"><td class="num">${i + 1}</td><td class="tname">${esc(brName(x.e.team_id))}</td>
+  $("brBoardH").textContent = "Standings = draft order";
+  const rk = brRanking(), {ready, absent, finalDone, anyDone} = rk, out = ready ? brOut() : new Set();
+  const locked = brSrv.order?.length > 0, live = !locked && brAnyLive();
+  // while games are on, show the order as if they ended now (display only; the official order uses finished games)
+  const rows = live ? [...rk.rows].sort((a, b) => b.sc.live - a.sc.live || a.tb.champ - b.tb.champ || a.tb.total - b.tb.total || a.at - b.at) : rk.rows;
+  const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th","st","nd","rd"][n % 10] || "th");
+  const cols = live ? 8 : 7;
+  $("brBoardNote").innerHTML = `<div class="brprize">🏆 <span>${locked ? "Final standings, locked in. This is the order teams choose their draft slot in." : "<b>These standings are next year's draft order.</b> 1st place chooses their draft slot first, 2nd chooses next, and so on." }${live ? ` <span class="brlive" style="margin:0 0 0 4px"><i></i>Live</span> Sorted as if every game ended right now.` : ""}</span></div>`;
+  head.innerHTML = `<tr><th>Draft</th><th>Team</th><th>Champion pick</th><th class="r">Pts</th>${live ? '<th class="r">Live</th>' : ""}<th class="r">Max</th><th class="r">Title guess</th><th class="r">Total miss</th></tr>`;
+  body.innerHTML = rows.map((x, i) => `<tr data-view="${x.e.team_id}" class="${x.e.team_id === auth?.team ? "me" : ""}"><td class="num"><b>${ord(i + 1)}</b></td><td class="tname">${esc(brName(x.e.team_id))}</td>
       <td>${x.champ != null ? `<span style="${out.has(x.champ) ? "text-decoration:line-through;color:var(--muted)" : ""}">${esc(brName(x.champ))}</span>` : "—"}</td>
-      <td class="r num"><b>${x.sc.score}</b></td><td class="r num">${x.sc.max}</td>
+      <td class="r num">${live ? x.sc.score : `<b>${x.sc.score}</b>`}</td>${live ? `<td class="r num"><b style="color:var(--win)">${x.sc.live}</b></td>` : ""}<td class="r num">${x.sc.max}</td>
       <td class="r num">${x.e.tiebreak ?? "—"}${finalDone ? ` <span class="small">(off ${x.tb.champ.toFixed(1)})</span>` : ""}</td>
       <td class="r num">${anyDone ? x.tb.total.toFixed(1) : "—"}</td></tr>`).join("")
-    + absent.map((id, i) => `<tr class="${id === auth?.team ? "me" : ""}"><td class="num">${rows.length + i + 1}</td><td class="tname">${esc(brName(id))}</td><td colspan="5" class="small">No bracket</td></tr>`).join("")
-    + `<tr><td colspan="7" class="small">${locked ? "Final, and locked in by the commish. This is the order teams choose their draft slot in." : finalDone ? "Final. Once the commish locks it in, teams choose their draft slot in this order." : "Projected: changes as games finish. This is the order teams will choose their draft slot in. Ties: title game guess, then total miss on every score guess, then earliest save."}</td></tr>`;
+    + absent.map((id, i) => `<tr class="${id === auth?.team ? "me" : ""}"><td class="num"><b>${ord(rows.length + i + 1)}</b></td><td class="tname">${esc(brName(id))}</td><td colspan="${cols - 2}" class="small">No bracket</td></tr>`).join("")
+    + `<tr><td colspan="${cols}" class="small" style="white-space:normal">${locked ? "Final, and locked in by the commish. This is the order teams choose their draft slot in." : finalDone ? "Final. Once the commish locks it in, teams choose their draft slot in this order." : (live ? "Pts counts finished games; Live adds every game as it stands right now. " : "") + "Projected until the championship is final. Tap any team to see their bracket. Ties: title game guess, then total miss on every score guess, then earliest save."}</td></tr>`;
   renderBrSlots();
 }
 let brSlotArm = null;
@@ -2420,7 +2450,8 @@ let brTick = 0;
 setInterval(() => {
   if(document.hidden || document.querySelector('[data-game="bracket"]').hidden) return;
   const choosing = brSrv?.order?.some(o => o.slot == null);
-  if(choosing || ++brTick % 8 === 0) loadBracket(true);
+  ++brTick;
+  if(choosing || (brAnyLive() && brTick % 4 === 0) || brTick % 8 === 0) loadBracket(true);
 }, 15000);
 
 /* ---------- commish ---------- */
