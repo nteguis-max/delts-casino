@@ -877,6 +877,7 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
     </form>
     <form class="betrow" id="cBr" style="margin-top:12px" hidden>
       <span class="small" style="width:100%">Bracket challenge: open picks once Sleeper shows the final playoff seeds (after MNF of week 14). Picks lock at the time below, in your phone's time zone.</span>
+      <span id="cBrLive" style="width:100%;font-size:15px"></span>
       <select id="cBrOpen" aria-label="Bracket picks" style="background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:7px"><option value="1">Picks open</option><option value="0">Picks closed</option></select>
       <input id="cBrLock" type="datetime-local" aria-label="Bracket lock time" style="background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:7px">
       <button class="go alt" type="submit" style="font-size:16px;padding:8px 14px">Save open &amp; lock</button>
@@ -2348,16 +2349,26 @@ async function loadBrAdmin(){
   $("cBrDraftNote").textContent = !hasOrder ? "Run migrate_bracket_slots.sql to turn on draft slot selection."
     : !ord.length ? "After the championship is final, lock in the bracket finish. That freezes the order (stat corrections won't change it) and starts slot selection."
     : clock ? `Slot selection: ${brName(clock.team_id)} is on the clock. If they're holding things up, choose for them.` : "Every draft slot is chosen.";
-  $("cBr").hidden = false; $("cBrOpen").value = s.open ? "1" : "0";
+  $("cBr").hidden = false;
   const d = new Date(s.lock_at), p = n => String(n).padStart(2, "0");
-  $("cBrLock").value = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  $("cBrLive").innerHTML = `Right now: picks are <b style="color:${s.locked ? "var(--loss)" : s.open ? "var(--win)" : "var(--amber)"}">${s.locked ? "LOCKED" : s.open ? "OPEN" : "CLOSED"}</b> for everyone · lock ${esc(d.toLocaleString([], {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}))}`;
+  // keep what the commish is in the middle of changing
+  if(!brAdminDirty){
+    $("cBrOpen").value = s.open ? "1" : "0";
+    $("cBrLock").value = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
 }
+let brAdminDirty = false;
+$("cBrOpen").addEventListener("change", () => { brAdminDirty = true; });
+$("cBrLock").addEventListener("input", () => { brAdminDirty = true; });
 $("cBr").addEventListener("submit", async e => {
   e.preventDefault();
   const d = new Date($("cBrLock").value); if(isNaN(d)) return toast("Pick a lock time.");
   if($("cBrOpen").value === "1" && !brSeedsSet()) return toast(brSeedsSrv == null ? "Run migrate_bracket_seeds.sql first so the upset bonus has seeds." : "Save the seeds first. Scoring adds the winner's seed.");
-  try { await rpc("admin_br_set", {p_pin: adminPin, p_open: $("cBrOpen").value === "1", p_lock: d.toISOString()}); toast("Bracket settings saved."); brSrv = null; loadBracket(true); }
+  const open = $("cBrOpen").value === "1";
+  try { await rpc("admin_br_set", {p_pin: adminPin, p_open: open, p_lock: d.toISOString()}); brAdminDirty = false; toast(open ? "Picks are OPEN. Everyone can fill out brackets." : "Picks are CLOSED."); brSrv = null; loadBracket(true); }
   catch(err){ toast(err.message); }
+  loadBrAdmin();
 });
 $("cBrSeedsGo").addEventListener("click", async () => {
   const seeds = {}; document.querySelectorAll("#cBrSeeds input[data-seed]").forEach(i => { seeds[i.dataset.seed] = parseInt(i.value); });
