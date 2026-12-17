@@ -444,6 +444,7 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
 .brchamp{background:linear-gradient(135deg,#3b2c0c,#1b1608);border:2px solid #9c7a2c;border-radius:8px;padding:14px;text-align:center}
 .brchamp .label{color:#c9a85a}
 .brchamp b{display:block;font-family:var(--display);text-transform:uppercase;font-size:24px;color:var(--amber);margin-top:4px;overflow-wrap:anywhere}
+.brlast{background:linear-gradient(135deg,#3a1d0f,#1a0f08);border-color:#7a4a2c}
 .brchamp b.dead{text-decoration:line-through;color:var(--muted)}
 .brg{display:flex;align-items:center;gap:6px;justify-content:space-between;border-top:1px dashed var(--line);padding:5px 10px;font-size:12px;color:var(--muted)}
 .brg input{width:72px;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;color:var(--fg);padding:5px 6px;font-family:var(--mono);font-size:13px}
@@ -698,6 +699,11 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
       <div class="brstatus" id="brStatus"></div>
       <div class="brviewing" id="brViewing" hidden></div>
       <div class="brscroll"><div class="brgrid" id="brGrid"><p class="empty">Loading the bracket from Sleeper…</p></div></div>
+      <div id="brTWrap" hidden>
+        <div class="sbhead"><h3 class="sbh">Toilet Bowl</h3><span class="small">Counts too · 10 pts a game</span></div>
+        <p class="small" style="margin:4px 0 8px">Pick who wins each game. The loser moves on, and the loser of the last game finishes last.</p>
+        <div class="brscroll"><div class="brgrid" id="brTGrid"></div></div>
+      </div>
       <div class="brsave" id="brSave" hidden>
         <button class="go" id="brGo">Save bracket</button>
         <span class="small" id="brSaveMsg"></span>
@@ -715,7 +721,7 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
         <div class="brslots" id="brSlots"></div>
         <ol class="brorder" id="brOrder"></ol>
       </div>
-      <div class="rules">One bracket per team. Pick the winner of every playoff game; matchups, seeds and results come straight from Sleeper. Under each game, guess the combined points both teams will score in it, whoever ends up playing. You have to pick every game and guess every score to save. Scoring: each correct pick is worth its round's points plus the winning team's seed. Wild card games are 10 + seed, semifinals 20 + seed, the champion 40 + seed, so calling the 5 seed over the 4 seed is worth 15, not 14. The number next to each team shows what that pick is worth. <b>The final standings decide next year's draft order:</b> once the championship is final, teams choose their draft slot one at a time in bracket order, so first place gets first choice. Ties break in this order: (1) closest guess to the championship game's combined score, (2) smallest total miss across all your score guesses, (3) whoever saved their bracket first (your last save counts, so editing late costs you this one). Teams without a bracket choose after everyone who entered, worst regular-season record first. You can change your bracket until kickoff of the first playoff game, then everything locks. Nobody sees anyone else's picks until then.</div>
+      <div class="rules">One bracket per team. Pick the winner of every playoff game; matchups, seeds and results come straight from Sleeper. Under each playoff game, guess the combined points both teams will score in it, whoever ends up playing. You have to pick every game, Toilet Bowl included, and guess every playoff score to save. Scoring: each correct pick is worth its round's points plus the winning team's seed. Wild card games are 10 + seed, semifinals 20 + seed, the champion 40 + seed, so calling the 5 seed over the 4 seed is worth 15, not 14. Every Toilet Bowl game counts too, 10 points each: pick who wins each game (the loser moves on, and the loser of the last game finishes last). The number next to each team shows what that pick is worth. <b>The final standings decide next year's draft order:</b> once the championship is final, teams choose their draft slot one at a time in bracket order, so first place gets first choice. Ties break in this order: (1) closest guess to the championship game's combined score, (2) smallest total miss across all your score guesses, (3) whoever saved their bracket first (your last save counts, so editing late costs you this one). Teams without a bracket choose after everyone who entered, worst regular-season record first. You can change your bracket until kickoff of the first playoff game, then everything locks. Nobody sees anyone else's picks until then.</div>
     </div>
 
     <!-- MARKETS -->
@@ -1955,13 +1961,24 @@ async function slGet(path){
 }
 async function brLoadSleeper(force){
   if(brSl && !force && Date.now() - brSlAt < 60000) return;
-  const [league, bracket, rosters, users, state] = await Promise.all([
+  const [league, bracket, losers, rosters, users, state] = await Promise.all([
     slGet(`/league/${SLEEPER_LEAGUE}`), slGet(`/league/${SLEEPER_LEAGUE}/winners_bracket`).catch(() => null),
+    slGet(`/league/${SLEEPER_LEAGUE}/losers_bracket`).catch(() => null),
     slGet(`/league/${SLEEPER_LEAGUE}/rosters`), slGet(`/league/${SLEEPER_LEAGUE}/users`), slGet(`/state/nfl`).catch(() => null)]);
   const s = league.settings || {};
   const start = s.playoff_week_start || 15, rtype = s.playoff_round_type || 0;
   // the title path only: skip the 3rd and 5th place games
-  const matches = (Array.isArray(bracket) ? bracket : []).filter(m => m.p == null || m.p === 1).sort((a, b) => a.r - b.r || a.m - b.m);
+  const matches = (Array.isArray(bracket) ? bracket : []).filter(m => m.p == null || m.p === 1).sort((a, b) => a.r - b.r || a.m - b.m)
+    .map(m => ({...m, k: m.m, kind: "w"}));
+  // Toilet Bowl: the last game plus every game that feeds it. Pick keys are 100 + Sleeper's game number.
+  const tAll = Array.isArray(losers) ? losers : [], tBy = Object.fromEntries(tAll.map(m => [m.m, m]));
+  const tFinal = tAll.find(m => m.p === 1) || [...tAll].sort((a, b) => b.r - a.r || a.m - b.m)[0];
+  const tKeep = new Set(), walk = m => { if(!m || tKeep.has(m.m)) return; tKeep.add(m.m);
+    [m.t1_from, m.t2_from].forEach(f => { if(f) walk(tBy[f.w ?? f.l]); }); };
+  walk(tFinal);
+  const remap = f => f ? (f.w != null ? {w: 100 + f.w} : f.l != null ? {l: 100 + f.l} : f) : f;
+  const tmatches = tAll.filter(m => tKeep.has(m.m)).sort((a, b) => a.r - b.r || a.m - b.m)
+    .map(m => ({...m, k: 100 + m.m, kind: "t", t1_from: remap(m.t1_from), t2_from: remap(m.t2_from)}));
   const maxR = matches.reduce((a, m) => Math.max(a, m.r), 0);
   const weeksFor = r => rtype === 2 ? [start + 2*(r-1), start + 2*(r-1) + 1]
                       : rtype === 1 && r === maxR ? [start + r - 1, start + r] : [start + r - 1];
@@ -1977,12 +1994,15 @@ async function brLoadSleeper(force){
   const seeds = Object.fromEntries(order.map((id, i) => [id, i + 1]));
   // live and final points for every playoff week already reached
   const reached = w => !state || state.season_type !== "regular" || w <= state.week;
-  const weeks = [...new Set(matches.flatMap(m => weeksFor(m.r)))].filter(reached);
+  const weeks = [...new Set([...matches, ...tmatches].flatMap(m => weeksFor(m.r)))].filter(reached);
   const pts = {};
   await Promise.all(weeks.map(async w => {
     try { (await slGet(`/league/${SLEEPER_LEAGUE}/matchups/${w}`)).forEach(x => { (pts[w] ||= {})[x.roster_id] = x.points || 0; }); } catch(e){}
   }));
-  brSl = {matches, maxR, start, weeksFor, names, recs, seeds, order, pts, playoffTeams: s.playoff_teams || 6, week: state?.week};
+  const byK = Object.fromEntries([...matches, ...tmatches].map(m => [m.k, m]));
+  // toilet bowl (losers move on) or plain consolation (winners move on), as Sleeper links its games
+  const tLoserAdv = tmatches.some(m => m.t1_from?.l != null || m.t2_from?.l != null) || !tmatches.some(m => m.t1_from?.w != null || m.t2_from?.w != null);
+  brSl = {matches, tmatches, byK, tLoserAdv, tMinR: tmatches.reduce((a, m) => Math.min(a, m.r), 99), tMaxR: tmatches.reduce((a, m) => Math.max(a, m.r), 0), maxR, start, weeksFor, names, recs, seeds, order, pts, playoffTeams: s.playoff_teams || 6, week: state?.week};
   brSlAt = Date.now();
 }
 const brPts = r => 10 * 2 ** (r - 1);
@@ -1993,29 +2013,44 @@ const brSeedsSet = () => !!(brSeedsSrv && Object.keys(brSeedsSrv).length);
 const brWorth = (r, id) => brPts(r) + brSeed(id);
 const brName = id => brSl?.names[id] || teams.find(t => t.id === id)?.name || "Team " + id;
 const brRoundName = r => r === brSl.maxR ? "Championship" : r === brSl.maxR - 1 ? "Semifinals" : r === 1 && brSl.maxR === 3 ? "Wild card" : "Round " + r;
-// who sits in a slot of a match, as this bracket's picks see it
+const brTRoundName = r => r === brSl.tMaxR ? "Last place game" : "Toilet round " + r;
+// every game that counts: the title path, plus the Toilet Bowl once Sleeper has set it
+const brTReady = () => !!(brSl && brSl.tmatches.length && brSl.tmatches.filter(m => m.r === brSl.tMinR).every(m => m.t1 != null && m.t2 != null));
+const brAll = () => brTReady() ? [...brSl.matches, ...brSl.tmatches] : brSl.matches;
+// who sits in a slot of a match, as this bracket's picks see it (picks always name the winner of a game)
 function brSlot(m, side, picks){
   const from = m[`t${side}_from`];
-  if(from && from.w != null) return picks[from.w] ?? null;
+  if(from && (from.w != null || from.l != null)){
+    const k = from.w ?? from.l, win = picks[k]; if(win == null) return null;
+    if(from.w != null) return win;
+    // Toilet Bowl: the loser moves on
+    const src = brSl.byK[k]; if(!src) return null;
+    const a = brSlot(src, 1, picks), b = brSlot(src, 2, picks);
+    return win === a ? b : win === b ? a : null;
+  }
   return m[`t${side}`] ?? null;
 }
 // drop picks that no longer fit (earlier pick changed, or Sleeper's seeds moved)
 function brSanitize(picks){
-  const out = {...picks};
-  brSl.matches.forEach(m => {
+  const out = {...picks}, all = brAll();
+  all.forEach(m => {
     const c = [brSlot(m, 1, out), brSlot(m, 2, out)];
-    if(out[m.m] != null && !c.includes(out[m.m])) delete out[m.m];
+    if(out[m.k] != null && !c.includes(out[m.k])) delete out[m.k];
   });
-  Object.keys(out).forEach(k => { if(!brSl.matches.some(m => m.m === +k)) delete out[k]; });
+  Object.keys(out).forEach(k => { if(!all.some(m => m.k === +k)) delete out[k]; });
   return out;
 }
 function brOut(){ return new Set(brSl.matches.filter(m => m.w != null).map(m => m.l)); }
+// a Toilet Bowl pick can't happen once Sleeper has put two other teams in that game
+const brTDead = (m, id) => m.w == null && m.t1 != null && m.t2 != null && id !== m.t1 && id !== m.t2;
+const brTWorth = 10;
 function brScore(picks){
   const out = brOut(); let score = 0, max = 0;
-  brSl.matches.forEach(m => {
-    const p = picks?.[m.m]; if(p == null) return;
-    if(m.w != null){ if(p === m.w){ score += brWorth(m.r, m.w); max += brWorth(m.r, m.w); } }
-    else if(!out.has(p)) max += brWorth(m.r, p);
+  brAll().forEach(m => {
+    const p = picks?.[m.k]; if(p == null) return;
+    const toilet = m.kind === "t", worth = id => toilet ? brTWorth : brWorth(m.r, id);
+    if(m.w != null){ if(p === m.w){ score += worth(m.w); max += worth(m.w); } }
+    else if(toilet ? !brTDead(m, p) : !out.has(p)) max += worth(p);
   });
   return {score, max};
 }
@@ -2025,28 +2060,31 @@ function brMatchPts(m, id){
   return ws.length ? ws.reduce((a, w) => a + brSl.pts[w][id], 0) : null;
 }
 const brFinal = () => brSl.matches.find(m => m.r === brSl.maxR);
+const brTFinal = () => brSl.tmatches.find(m => m.r === brSl.tMaxR);
 function brFinalTotal(){
   const f = brFinal(); if(!f || f.w == null) return null;
   return (brMatchPts(f, f.t1) || 0) + (brMatchPts(f, f.t2) || 0);
 }
 // combined points of a finished game
 function brActual(m){ return m.w == null ? null : (brMatchPts(m, m.t1) || 0) + (brMatchPts(m, m.t2) || 0); }
-// tiebreakers for one entry: miss on the championship total, then total miss on every finished game
+// tiebreakers for one entry: miss on the championship total, then total miss on every finished playoff game
 function brTB(e){
   const f = brFinal(), g = e.guesses || {};
-  const ft = f ? brActual(f) : null, champ = ft == null ? 0 : Math.abs((e.tiebreak ?? g[f.m] ?? 1e6) - ft);
-  let total = 0; brSl.matches.forEach(m => { const a = brActual(m); if(a != null) total += Math.abs((g[m.m] ?? 1e6) - a); });
+  const ft = f ? brActual(f) : null, champ = ft == null ? 0 : Math.abs((e.tiebreak ?? g[f.k] ?? 1e6) - ft);
+  let total = 0; brSl.matches.forEach(m => { const a = brActual(m); if(a != null) total += Math.abs((g[m.k] ?? 1e6) - a); });
   return {champ, total, ft};
 }
-function brComplete(){ return brSl.matches.every(m => brPicks[m.m] != null && Number.isFinite(brGuess[m.m])); }
+function brComplete(){ return brAll().every(m => brPicks[m.k] != null) && brSl.matches.every(m => Number.isFinite(brGuess[m.k])); }
 function brStatusLine(){
   const status = $("brStatus"); if(!brSrv){ status.innerHTML = "The commish still needs to run the bracket setup in Supabase."; return; }
   let line = brLockText();
   if(!auth) line += " Pick your team at the top to fill out a bracket.";
   else if(brView == null && brReady()){
-    const sc = brScore(brPicks), n = Object.keys(brPicks).length, ng = brSl.matches.filter(m => Number.isFinite(brGuess[m.m])).length, tot = brSl.matches.length;
+    const all = brAll(), sc = brScore(brPicks), n = all.filter(m => brPicks[m.k] != null).length, ng = brSl.matches.filter(m => Number.isFinite(brGuess[m.k])).length;
+    // saved before the Toilet Bowl was added: tell them to finish it
+    const savedShort = brMine?.updated_at && all.some(m => brMine.picks?.[m.k] == null);
     if(brSrv.locked) line += brMine?.updated_at ? ` Your score: <b>${sc.score}</b> (max ${sc.max}).` : " You didn't enter a bracket.";
-    else if(brEditable()) line += ` ${n} of ${tot} picked, ${ng} of ${tot} scores guessed${brDirty ? " · <b>unsaved changes</b>" : brMine?.updated_at ? " · saved" : ""}.`;
+    else if(brEditable()) line += ` ${n} of ${all.length} games picked, ${ng} of ${brSl.matches.length} scores guessed${brDirty ? " · <b>unsaved changes</b>" : savedShort ? " · <b>your saved bracket is missing games (the Toilet Bowl now counts). Finish it and save again.</b>" : brMine?.updated_at ? " · saved" : ""}.`;
   }
   status.innerHTML = line;
 }
@@ -2082,9 +2120,38 @@ function brLockText(){
   return brSrv.open ? `<span class="pill live">Open</span> Locks <b>${esc(when)}</b> (${left} left).`
                     : `<span class="pill">Not open yet</span> Picks open once the seeds are final in Sleeper. Locks ${esc(when)}.`;
 }
+// one game card; toilet games have no score guess and a flat 10 points
+function brCard(m, picks, guesses, edit, out){
+  const toilet = m.kind === "t", final = toilet ? m.r === brSl.tMaxR : m.r === brSl.maxR;
+  const rows = [1, 2].map(side => {
+    const id = brSlot(m, side, picks), actual = m[`t${side}`], from = m[`t${side}_from`];
+    if(id == null){
+      const lab = from ? (from.l != null ? "Loser of game " : "Winner of game ") + brSl.byK[from.w ?? from.l]?.m : "TBD";
+      return `<button class="brt tbd" disabled><span class="sd"></span><span class="nm">${lab}</span></button>`;
+    }
+    const picked = picks[m.k] === id, done = m.w != null;
+    let cls = "brt", mk = "";
+    if(picked){ cls += done ? (m.w === id ? " right" : " wrong") : " pick"; mk = done ? (m.w === id ? "✓" : "✗") : "●"; }
+    if(!done && (toilet ? brTDead(m, id) : out.has(id))) cls += " dead";
+    if(done && m.w === id) cls += " won";
+    // show the score only when this team is really in this game
+    const p = actual === id ? brMatchPts(m, id) : null;
+    const worth = toilet ? brTWorth : brWorth(m.r, id);
+    return `<button class="${cls}" data-m="${m.k}" data-t="${id}" ${edit ? "" : "disabled"}><span class="sd">${brSeed(id) || ""}</span><span class="nm">${esc(brName(id))}</span>${p != null ? `<span class="pt">${p.toFixed(1)}</span>` : m.w == null ? `<span class="pt" title="Points if this pick is right">+${worth}</span>` : ""}<span class="mk">${mk}</span></button>`;
+  }).join("");
+  const note = m.w != null && picks[m.k] != null && picks[m.k] !== m.w ? `<div class="bye">Won by ${esc(brName(m.w))}</div>` : "";
+  if(toilet){
+    const adv = brSl.tLoserAdv ? (final ? "the loser finishes last" : "the loser moves on") : (final ? "the winner takes the consolation" : "the winner moves on");
+    return `<div class="brm"><div class="bye">Game ${m.m} · pick the winner, ${adv}</div>${rows}${note}</div>`;
+  }
+  const a = brActual(m), lab = final ? "Title game total" : "Total pts";
+  const gu = edit ? `<label class="brg">${lab}<input data-g="${m.k}" type="number" min="0" max="600" inputmode="numeric" placeholder="guess" value="${Number.isFinite(guesses[m.k]) ? guesses[m.k] : ""}" aria-label="${lab} guess"></label>`
+    : guesses[m.k] != null ? `<div class="brg"><span>Guess <b>${guesses[m.k]}</b></span>${a != null ? `<span>Actual <b>${a.toFixed(1)}</b> · off ${Math.abs(guesses[m.k] - a).toFixed(1)}</span>` : ""}</div>` : "";
+  return `<div class="brm">${rows}${note}${gu}</div>`;
+}
 function renderBracket(){
   if(!brSl) return;
-  const grid = $("brGrid"), status = $("brStatus");
+  const grid = $("brGrid"), tgrid = $("brTGrid");
   // bracket not published by Sleeper yet: show projected seeds instead
   if(!brReady()){
     brStatusLine();
@@ -2092,7 +2159,7 @@ function renderBracket(){
       <div class="brseeds">${brSl.order.slice(0, brSl.playoffTeams).map(id => { const r = brSl.recs[id];
         return `<div><span class="sd">#${brSl.seeds[id]}</span><span>${esc(brName(id))}</span><span class="rec">${r.w}-${r.l}${r.t ? "-" + r.t : ""}</span></div>`; }).join("")}</div>
       <p class="small">The bracket shows up here once Sleeper sets the playoff matchups after week ${brSl.start - 1}.</p></div>`;
-    $("brSave").hidden = true; $("brViewing").hidden = true; renderBrBoard(); return;
+    $("brTWrap").hidden = true; $("brSave").hidden = true; $("brViewing").hidden = true; renderBrBoard(); return;
   }
   const viewing = brView != null, entry = viewing ? brSrv?.entries.find(e => e.team_id === brView) : null;
   const picks = viewing ? brSanitize(entry?.picks || {}) : brPicks;
@@ -2105,29 +2172,32 @@ function renderBracket(){
   const cols = [];
   for(let r = 1; r <= brSl.maxR; r++){
     const ms = brSl.matches.filter(m => m.r === r), wk = brSl.weeksFor(r);
-    cols.push(`<div class="brcol"><h4>${brRoundName(r)}<small>Wk ${wk.join("–")} · ${brPts(r)} pts + seed</small></h4><div class="brms">${ms.map(m => {
-      const rows = [1, 2].map(side => {
-        const id = brSlot(m, side, picks), actual = m[`t${side}`];
-        if(id == null) return `<button class="brt tbd" disabled><span class="sd"></span><span class="nm">${m[`t${side}_from`] ? "Winner of game " + m[`t${side}_from`].w : "TBD"}</span></button>`;
-        const picked = picks[m.m] === id, done = m.w != null;
-        let cls = "brt", mk = "";
-        if(picked){ cls += done ? (m.w === id ? " right" : " wrong") : " pick"; mk = done ? (m.w === id ? "✓" : "✗") : "●"; }
-        if(!done && out.has(id)) cls += " dead";
-        if(done && m.w === id) cls += " won";
-        // show the score only when this team is really in this game
-        const p = actual === id ? brMatchPts(m, id) : null;
-        return `<button class="${cls}" data-m="${m.m}" data-t="${id}" ${edit ? "" : "disabled"}><span class="sd">${brSeed(id) || ""}</span><span class="nm">${esc(brName(id))}</span>${p != null ? `<span class="pt">${p.toFixed(1)}</span>` : m.w == null ? `<span class="pt" title="Points if this pick is right">+${brWorth(r, id)}</span>` : ""}<span class="mk">${mk}</span></button>`;
-      }).join("");
-      const note = m.w != null && picks[m.m] != null && picks[m.m] !== m.w ? `<div class="bye">Won by ${esc(brName(m.w))}</div>` : "";
-      const a = brActual(m), lab = r === brSl.maxR ? "Title game total" : "Total pts";
-      const gu = edit ? `<label class="brg">${lab}<input data-g="${m.m}" type="number" min="0" max="600" inputmode="numeric" placeholder="guess" value="${Number.isFinite(guesses[m.m]) ? guesses[m.m] : ""}" aria-label="${lab} guess"></label>`
-        : guesses[m.m] != null ? `<div class="brg"><span>Guess <b>${guesses[m.m]}</b></span>${a != null ? `<span>Actual <b>${a.toFixed(1)}</b> · off ${Math.abs(guesses[m.m] - a).toFixed(1)}</span>` : ""}</div>` : "";
-      return `<div class="brm">${rows}${note}${gu}</div>`; }).join("")}</div></div>`);
+    cols.push(`<div class="brcol"><h4>${brRoundName(r)}<small>Wk ${wk.join("–")} · ${brPts(r)} pts + seed</small></h4><div class="brms">${ms.map(m => brCard(m, picks, guesses, edit, out)).join("")}</div></div>`);
   }
-  const f = brFinal(), champ = f ? picks[f.m] : null, champDead = champ != null && (out.has(champ) || (f.w != null && f.w !== champ));
+  const f = brFinal(), champ = f ? picks[f.k] : null, champDead = champ != null && (out.has(champ) || (f.w != null && f.w !== champ));
   cols.push(`<div class="brcol"><h4>Champion<small>Who lifts the trophy</small></h4><div class="brms"><div class="brchamp"><span class="label">${viewing ? "Their" : "Your"} pick</span>
     <b class="${champDead ? "dead" : ""}">${champ != null ? esc(brName(champ)) : "—"}</b>${f && f.w != null ? `<p class="small">Champion: ${esc(brName(f.w))}${brFinalTotal() != null ? " · final total " + brFinalTotal().toFixed(1) : ""}</p>` : ""}</div></div></div>`);
   grid.innerHTML = cols.join("");
+
+  // Toilet Bowl
+  const tShow = brSl.tmatches.length > 0;
+  $("brTWrap").hidden = !tShow;
+  if(tShow){
+    if(!brTReady()) tgrid.innerHTML = `<p class="empty">Sleeper hasn't set the Toilet Bowl matchups yet.</p>`;
+    else {
+      const tc = [];
+      for(let r = brSl.tMinR; r <= brSl.tMaxR; r++){
+        const ms = brSl.tmatches.filter(m => m.r === r); if(!ms.length) continue;
+        tc.push(`<div class="brcol"><h4>${brTRoundName(r)}<small>Wk ${brSl.weeksFor(r).join("–")} · ${brTWorth} pts</small></h4><div class="brms">${ms.map(m => brCard(m, picks, guesses, edit, out)).join("")}</div></div>`);
+      }
+      const tf = brTFinal(), tw = tf ? picks[tf.k] : null;
+      const lose = tw == null ? null : [brSlot(tf, 1, picks), brSlot(tf, 2, picks)].find(x => x != null && x !== tw) ?? null;
+      const last = brSl.tLoserAdv ? lose : tw, actualLast = tf && tf.w != null ? (brSl.tLoserAdv ? tf.l : tf.w) : null;
+      tc.push(`<div class="brcol"><h4>${brSl.tLoserAdv ? "Last place<small>Loser of the last game</small>" : "Consolation<small>Winner of the last game</small>"}</h4><div class="brms"><div class="brchamp brlast"><span class="label">${viewing ? "Their" : "Your"} pick</span>
+        <b class="${actualLast != null && last != null && actualLast !== last ? "dead" : ""}">${last != null ? esc(brName(last)) : "—"}</b>${actualLast != null ? `<p class="small">${brSl.tLoserAdv ? "Last place" : "Winner"}: ${esc(brName(actualLast))}</p>` : ""}</div></div></div>`);
+      tgrid.innerHTML = tc.join("");
+    }
+  }
   $("brSave").hidden = !edit;
   renderBrBoard();
 }
@@ -2137,7 +2207,7 @@ function brRanking(){
   const ready = brReady(), f = ready ? brFinal() : null;
   const rows = brSrv.entries.map(e => {
     const picks = ready ? brSanitize(e.picks || {}) : {}, sc = ready ? brScore(picks) : {score: 0, max: 0};
-    return {e, sc, champ: f ? picks[f.m] : null, tb: ready ? brTB(e) : {champ: 0, total: 0}, at: new Date(e.updated_at).getTime()};
+    return {e, sc, champ: f ? picks[f.k] : null, tb: ready ? brTB(e) : {champ: 0, total: 0}, at: new Date(e.updated_at).getTime()};
   }).sort((a, b) => b.sc.score - a.sc.score || a.tb.champ - b.tb.champ || a.tb.total - b.tb.total || a.at - b.at);
   const entered = new Set(rows.map(x => x.e.team_id));
   const absent = [...ids].reverse().filter(id => !entered.has(id));
@@ -2194,12 +2264,14 @@ $("brSlots").addEventListener("click", async e => {
   catch(err){ onAuthError(err); }
   brSrv = await rpc("br_state", {}).catch(() => brSrv); renderBracket();
 });
-$("brGrid").addEventListener("click", e => {
+const brPick = e => {
   const b = e.target.closest("button.brt[data-m]"); if(!b || !brEditable()) return;
   const m = +b.dataset.m, t = +b.dataset.t;
   brPicks = brSanitize({...brPicks, [m]: t});
   brDirty = true; $("brSaveMsg").textContent = ""; renderBracket();
-});
+};
+$("brGrid").addEventListener("click", brPick);
+$("brTGrid").addEventListener("click", brPick);
 $("brGrid").addEventListener("input", e => {
   const inp = e.target.closest("input[data-g]"); if(!inp || !brEditable()) return;
   const v = inp.value.trim() === "" ? NaN : Math.round(Number(inp.value));
@@ -2208,10 +2280,10 @@ $("brGrid").addEventListener("input", e => {
 });
 $("brGo").addEventListener("click", async () => {
   if(!brEditable()) return;
-  if(!brComplete()){ $("brSaveMsg").textContent = "Pick every game and guess every combined score first. Empty guesses are outlined in gold."; return; }
-  const guesses = Object.fromEntries(brSl.matches.map(m => [m.m, brGuess[m.m]]));
+  if(!brComplete()){ $("brSaveMsg").textContent = "Pick every game, Toilet Bowl included, and guess every playoff score first. Empty guesses are outlined in gold."; return; }
+  const guesses = Object.fromEntries(brSl.matches.map(m => [m.k, brGuess[m.k]]));
   if(Object.values(guesses).some(v => v < 0 || v > 600)){ $("brSaveMsg").textContent = "Score guesses should be combined points, like 245."; return; }
-  const tie = guesses[brFinal().m];
+  const tie = guesses[brFinal().k];
   try {
     await rpc("br_save", {...creds(), p_picks: brPicks, p_guesses: guesses, p_tiebreak: tie});
     brDirty = false; brMine = {picks: brPicks, guesses, tiebreak: tie, updated_at: new Date().toISOString()};
