@@ -455,6 +455,21 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
 .brswipe{display:none;font-size:12px;color:var(--muted);text-align:right;margin-top:-8px}
 .brprize{display:flex;gap:8px;align-items:flex-start;background:rgba(255,178,46,.1);border:1px solid rgba(255,178,46,.35);border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.4}
 .brprize b{color:var(--amber)}
+.brtlive{background:linear-gradient(180deg,#1c1626,var(--surface));border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 14px}
+.brtlive .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.brtlive .top b{font-family:var(--display);text-transform:uppercase;font-size:18px;font-weight:900;letter-spacing:.02em}
+.brtlive .top small{display:block;color:var(--muted);font-size:12.5px;font-weight:600}
+.brtlive .st{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.brtlive .st.on{color:#ff6b74}.brtlive .st.on i{width:8px;height:8px;border-radius:50%;background:#ff4d58}
+@media (prefers-reduced-motion:no-preference){.brtlive .st.on i{animation:brpulse 1.6s infinite}}
+.brtlive table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.brtlive th{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;text-align:right;padding:0 0 6px 8px}
+.brtlive th:first-child{text-align:left;padding-left:0}
+.brtlive td{padding:8px 0 8px 8px;text-align:right;border-top:1px solid var(--line);font-size:15px}
+.brtlive td:first-child{text-align:left;padding-left:0;font-weight:700}.brtlive .tn{display:flex;align-items:center;gap:8px}
+.brtlive td.tot{font-family:var(--display);font-size:24px;font-weight:900}
+.brtlive tr.ahead td.tot{color:#4fdc8e}
+.brtlive .gap{margin-top:8px;font-size:13.5px;color:var(--muted)}.brtlive .gap b{color:var(--text,#fff)}
 .brlive{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ff6b74;padding:5px 10px 0}
 .brlive i{width:8px;height:8px;border-radius:50%;background:#ff4d58;box-shadow:0 0 0 0 rgba(255,77,88,.6)}
 @media (prefers-reduced-motion:no-preference){.brlive i{animation:brpulse 1.6s infinite}}
@@ -770,6 +785,7 @@ details.commish summary{cursor:pointer;font-family:var(--display);font-size:20px
       <div class="brswipe" aria-hidden="true">Swipe for more rounds →</div>
       <div id="brTWrap" hidden>
         <div class="brsec"><span class="brsecico">🚽</span><div><h3>Toilet Bowl</h3><p>Counts too, 10 pts a game. Pick who wins; the loser keeps sliding toward last place.</p></div></div>
+        <div class="brtlive" id="brTLive" hidden></div>
         <div class="brscroll"><div class="brgrid" id="brTGrid"></div></div>
       </div>
       <div class="brsave" id="brSave" hidden>
@@ -2068,6 +2084,8 @@ async function brLoadSleeper(force){
     const side = tB.t1 === T_BYE ? 2 : 1;
     // game B is a two-week matchup: points from the next two weeks added together
     tBy[tB.m] = {...tB, [`t${side}_from`]: {l: tA.m}, p: 1, weeks: [start + tA.r, start + tA.r + 1], two: true};
+    const aLoser = tA.l ?? (tA.w != null ? (tA.w === tA.t1 ? tA.t2 : tA.t1) : null);
+    tBy[tB.m][`t${3 - side}`] = T_BYE; tBy[tB.m][`t${side}`] = aLoser;
     tBy[tA.m] = {...tA, weeks: [start + tA.r - 1]};
     tAll.splice(tAll.indexOf(tA), 1, tBy[tA.m]);
     tAll.splice(tAll.indexOf(tB), 1, tBy[tB.m]);
@@ -2093,7 +2111,7 @@ async function brLoadSleeper(force){
   const weeks = [...new Set([...matches, ...tmatches].flatMap(m => m.weeks || weeksFor(m.r)))].filter(reached);
   const pts = {};
   await Promise.all(weeks.map(async w => {
-    try { (await slGet(`/league/${SLEEPER_LEAGUE}/matchups/${w}`)).forEach(x => { (pts[w] ||= {})[x.roster_id] = x.points || 0; }); } catch(e){}
+    try { (await slGet(`/league/${SLEEPER_LEAGUE}/matchups/${w}`)).forEach(x => { (pts[w] ||= {})[x.roster_id] = x.points || (x.starters || []).reduce((a, id) => a + (Number(x.players_points?.[id]) || 0), 0) || 0; }); } catch(e){}
   }));
   // two-week games: Sleeper may call a winner after week one, so decide it here from both weeks once the last week is over
   const wkDone = w => !!state && (state.season_type !== "regular" && state.season_type !== "pre" ? true : state.week > w);
@@ -2301,6 +2319,24 @@ function brCard(m, picks, guesses, edit, out){
     : guesses[m.k] != null ? `<div class="brg"><span>Guess <b>${guesses[m.k]}</b></span>${a != null ? `<span>Actual <b>${a.toFixed(1)}</b> · off ${Math.abs(guesses[m.k] - a).toFixed(1)}</span>` : ""}</div>` : "";
   return `<div class="brm ${lead != null ? "islive" : ""}">${liveTag}${rows}${note}${gu}</div>`;
 }
+// scoreboard for the two-week last-place game, which Sleeper doesn't show as a matchup
+function brTLiveBoard(){
+  const box = $("brTLive"), m = brSl?.tmatches.find(x => x.two);
+  if(!m || m.t1 == null || m.t2 == null){ box.hidden = true; return; }
+  const wk = brSl.week, [w1, w2] = m.weeks, p = (w, id) => brSl.pts[w]?.[id];
+  const tot = id => m.weeks.reduce((a, w) => a + (p(w, id) || 0), 0);
+  const a = tot(m.t1), b = tot(m.t2), any = m.weeks.some(w => p(w, m.t1) || p(w, m.t2));
+  const final = m.w != null, live = !final && any;
+  const st = final ? `<span class="st">Final</span>` : live ? `<span class="st on"><i></i>Live${wk === w1 ? " · week 1 of 2" : wk === w2 ? " · week 2 of 2" : ""}</span>` : `<span class="st">Starts week ${w1}</span>`;
+  const cell = (w, id) => { const v = p(w, id); return v == null || (!v && (wk ?? 99) < w) ? "–" : v.toFixed(1); };
+  const row = id => `<tr class="${(final ? m.w === id : live && tot(id) > tot(id === m.t1 ? m.t2 : m.t1)) ? "ahead" : ""}"><td><span class="tn">${brAv(id)}<span>${esc(brName(id))}</span></span></td><td>${cell(w1, id)}</td><td>${cell(w2, id)}</td><td class="tot">${any ? tot(id).toFixed(1) : "–"}</td></tr>`;
+  const lead = a === b ? null : a > b ? m.t1 : m.t2, trail = lead === m.t1 ? m.t2 : m.t1, gap = Math.abs(a - b).toFixed(1);
+  const msg = !any ? "Both weeks get added together. The lower total finishes last." : final ? `<b>${esc(brName(m.l))}</b> finishes last (by ${gap}).`
+    : lead == null ? "Dead even right now." : `<b>${esc(brName(lead))}</b> leads by ${gap}. <b>${esc(brName(trail))}</b> is headed for last place.`;
+  box.innerHTML = `<div class="top"><div><b>🪠 Last place game</b><small>Weeks ${w1} + ${w2} added together · the bracket decides this one, not Sleeper</small></div>${st}</div>
+    <table><thead><tr><th>Team</th><th>Wk ${w1}</th><th>Wk ${w2}</th><th>Total</th></tr></thead><tbody>${row(m.t1)}${row(m.t2)}</tbody></table><div class="gap">${msg}</div>`;
+  box.hidden = false;
+}
 function renderBracket(){
   if(!brSl) return;
   const grid = $("brGrid"), tgrid = $("brTGrid");
@@ -2334,6 +2370,7 @@ function renderBracket(){
   // Toilet Bowl
   const tShow = brSl.tmatches.length > 0;
   $("brTWrap").hidden = !tShow;
+  brTLiveBoard();
   if(tShow){
     if(!brTReady()) tgrid.innerHTML = `<p class="empty">Sleeper hasn't set the Toilet Bowl matchups yet.</p>`;
     else {
