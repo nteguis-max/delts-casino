@@ -2084,8 +2084,7 @@ async function brLoadSleeper(force){
     const side = tB.t1 === T_BYE ? 2 : 1;
     // game B is a two-week matchup: points from the next two weeks added together
     tBy[tB.m] = {...tB, [`t${side}_from`]: {l: tA.m}, p: 1, weeks: [start + tA.r, start + tA.r + 1], two: true};
-    const aLoser = tA.l ?? (tA.w != null ? (tA.w === tA.t1 ? tA.t2 : tA.t1) : null);
-    tBy[tB.m][`t${3 - side}`] = T_BYE; tBy[tB.m][`t${side}`] = aLoser;
+    tBy[tB.m][`t${3 - side}`] = T_BYE; tBy[tB.m][`t${side}`] = null;   // filled in below from game A's points
     tBy[tA.m] = {...tA, weeks: [start + tA.r - 1]};
     tAll.splice(tAll.indexOf(tA), 1, tBy[tA.m]);
     tAll.splice(tAll.indexOf(tB), 1, tBy[tB.m]);
@@ -2113,14 +2112,23 @@ async function brLoadSleeper(force){
   await Promise.all(weeks.map(async w => {
     try { (await slGet(`/league/${SLEEPER_LEAGUE}/matchups/${w}`)).forEach(x => { (pts[w] ||= {})[x.roster_id] = x.points || (x.starters || []).reduce((a, id) => a + (Number(x.players_points?.[id]) || 0), 0) || 0; }); } catch(e){}
   }));
-  // two-week games: Sleeper may call a winner after week one, so decide it here from both weeks once the last week is over
+  // Toilet Bowl results come from points, never from Sleeper's w/l: in its losers bracket Sleeper marks the team that
+  // moves on (the one that LOST) as "w". Two-week games are decided once their last week is over.
   const wkDone = w => !!state && (state.season_type !== "regular" && state.season_type !== "pre" ? true : state.week > w);
-  tmatches.forEach(m => {
-    if(!m.two) return;
-    const sum = id => m.weeks.reduce((a, w) => a + (pts[w]?.[id] || 0), 0);
-    if(m.t1 == null || m.t2 == null || !wkDone(m.weeks[m.weeks.length - 1])){ m.w = null; m.l = null; return; }
+  const tDecide = m => {
+    const ws = m.weeks || weeksFor(m.r), sum = id => ws.reduce((a, w) => a + (pts[w]?.[id] || 0), 0);
+    m.w = null; m.l = null;
+    if(m.t1 == null || m.t2 == null || !wkDone(ws[ws.length - 1])) return;
     const a = sum(m.t1), b = sum(m.t2);
     if(a !== b){ m.w = a > b ? m.t1 : m.t2; m.l = a > b ? m.t2 : m.t1; }
+  };
+  tmatches.filter(m => !m.two).forEach(tDecide);
+  // the two-week game: the bye team against whoever really lost game A
+  tmatches.filter(m => m.two).forEach(m => {
+    const src = tmatches.find(x => x.k === (m.t1_from?.l ?? m.t2_from?.l));
+    const side = m.t1_from?.l != null ? 1 : 2;
+    if(src) m[`t${side}`] = src.l;
+    tDecide(m);
   });
   const byK = Object.fromEntries([...matches, ...tmatches].map(m => [m.k, m]));
   // toilet bowl (losers move on) or plain consolation (winners move on), as Sleeper links its games
